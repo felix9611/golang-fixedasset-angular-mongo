@@ -25,6 +25,8 @@ import { MenuListComponent } from './page/menu/menu.component'
 import { ExcelFieldMatchComponent } from './page/excel-field-match/excel-field-match.component'
 import { AccessGuard } from '../../state/AccessGuard'
 import { JobBoardsComponent } from './page/job-boards/job-boards.component'
+import { StaffMemberListComponent } from './page/staff-member/staff-member-list/staff-member-list.component'
+import { StaffMemberDetailComponent } from './page/staff-member/staff-member-detail/staff-member-detail.component'
 
 export const pagesRoutes: Routes = [
     {
@@ -150,6 +152,16 @@ export const pagesRoutes: Routes = [
     {
         path: 'tasks',
         component: JobBoardsComponent,
+        canActivate: [AuthGuard]
+    },
+    {
+        path: 'staff-member',
+        component: StaffMemberListComponent,
+        canActivate: [AuthGuard]
+    },
+    {
+        path: 'staff-member-detail',
+        component: StaffMemberDetailComponent,
         canActivate: [AuthGuard]
     }
 ]
