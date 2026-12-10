@@ -8,7 +8,7 @@ import (
 
 type BlackList struct {
 	ID              primitive.ObjectID `bson:"_id,omitempty" json:"_id"`
-	IpAddress       string             `bson:"ipAddress" json:"ipAddress"  binding:"required"`
+	IpAddress       string             `bson:"ipAddress" json:"ipAddress"   binding:"required,ipv4"`
 	UserAgent       string             `bson:"userAgent" json:"userAgent"`
 	Reason          string             `bson:"reason" json:"reason"  binding:"required"`
 	ASN             string             `bson:"asn" json:"asn"`
