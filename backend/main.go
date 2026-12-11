@@ -71,6 +71,7 @@ func main() {
 	controllers.RegisterExcelFieldMatchRoutes(api, authServiceMiddleware)
 	controllers.RegisterWriteOffsRoutes(api, authServiceMiddleware)
 	controllers.RegisterTaskBoardsRoutes(api, authServiceMiddleware)
+	controllers.RegisterBlacklistRoutes(api, authServiceMiddleware)
 
 	router.Run(":6500")
 }
