@@ -27,6 +27,7 @@ import { AccessGuard } from '../../state/AccessGuard'
 import { JobBoardsComponent } from './page/job-boards/job-boards.component'
 import { StaffMemberListComponent } from './page/staff-member/staff-member-list/staff-member-list.component'
 import { StaffMemberDetailComponent } from './page/staff-member/staff-member-detail/staff-member-detail.component'
+import { BlacklistComponent } from './page/blacklist/blacklist.component'
 
 export const pagesRoutes: Routes = [
     {
@@ -162,6 +163,11 @@ export const pagesRoutes: Routes = [
     {
         path: 'staff-member-detail',
         component: StaffMemberDetailComponent,
+        canActivate: [AuthGuard]
+    },
+    {
+        path: 'blacklist',
+        component: BlacklistComponent,
         canActivate: [AuthGuard]
     }
 ]
