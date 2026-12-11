@@ -6,7 +6,7 @@ import (
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
-type BlackList struct {
+type BlackLists struct {
 	ID              primitive.ObjectID `bson:"_id,omitempty" json:"_id"`
 	IpAddress       string             `bson:"ipAddress" json:"ipAddress"   binding:"required,ipv4"`
 	UserAgent       string             `bson:"userAgent" json:"userAgent"`

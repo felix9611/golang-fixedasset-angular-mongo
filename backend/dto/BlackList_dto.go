@@ -11,8 +11,8 @@ type BlackListsDto struct {
 }
 
 type BlackListsListing struct {
-	Lists []models.BlackList `json:"lists"`
-	Total int64              `json:"total"`
-	Page  int                `json:"page"`
-	Limit int                `json:"limit"`
+	Lists []models.BlackLists `json:"lists"`
+	Total int64               `json:"total"`
+	Page  int                 `json:"page"`
+	Limit int                 `json:"limit"`
 }

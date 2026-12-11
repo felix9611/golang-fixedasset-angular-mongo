@@ -15,7 +15,7 @@ import (
 	"go.mongodb.org/mongo-driver/mongo"
 )
 
-func CreateBlacklistRecord(blacklist *models.BlackList) (interface{}, error) {
+func CreateBlacklistRecord(blacklist *models.BlackLists) (interface{}, error) {
 	collection := config.GetCollection("black_list")
 
 	if blacklist.IpAddress == "" {
@@ -74,7 +74,7 @@ func GetOneBlacklistRecord(id string) (interface{}, error) {
 	}
 	filter := bson.M{"_id": objectID}
 
-	var backListRecord models.BlackList
+	var backListRecord models.BlackLists
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
@@ -99,7 +99,7 @@ func VoidBlacklistRecord(id string) (interface{}, error) {
 	}
 	filter := bson.M{"_id": objectID}
 
-	var backListRecord models.BlackList
+	var backListRecord models.BlackLists
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
@@ -163,7 +163,7 @@ func ListBlacklistRecords(pageDto *dto.BlackListsDto) (interface{}, error) {
 	}
 	defer cursor.Close(ctx)
 
-	var results []models.BlackList
+	var results []models.BlackLists
 	if err := cursor.All(ctx, &results); err != nil {
 		return nil, err
 	}
