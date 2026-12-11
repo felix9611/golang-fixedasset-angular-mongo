@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"golang-fixedasset-mongo-backend/backend/auth"
+	"golang-fixedasset-mongo-backend/backend/dto"
 	"golang-fixedasset-mongo-backend/backend/models"
 	"golang-fixedasset-mongo-backend/backend/services"
 	"net/http"
@@ -12,7 +13,7 @@ import (
 
 // @Summary      Create one Blacklist record
 // @Description  Create one Blacklist record
-// @Tags         Blacklist
+// @Tags         Blacklists
 // @Accept       json
 // @Produce      json
 // @Param        request  body      models.Blacklist  true  "Blacklist Request Body"
@@ -49,7 +50,7 @@ func CreateBlacklistRecord(c *gin.Context) {
 
 // @Summary      Get one Blacklist record by id
 // @Description  Get one Blacklist record by id
-// @Tags         Blacklist
+// @Tags         Blacklists
 // @Accept       json
 // @Produce      json
 // @Param        id   path      string  true  "Blacklist ID"
@@ -78,11 +79,78 @@ func GetBlacklistRecordById(c *gin.Context) {
 	}
 }
 
+// @Summary      Delete one Blacklist record by id
+// @Description  Delete one Blacklist record by id
+// @Tags         Blacklists
+// @Accept       json
+// @Produce      json
+// @Param        id   path      string  true  "Blacklist ID"
+// @Success      200      {object}  dto.GeneralUpdateInactiveResponseBody
+// @Router      /base/budget/void/{id} [delete]
+func InactiveBlacklistRecord(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
+	if !user.SuperAdmin {
+		c.JSON(403, gin.H{
+			"error": "Access denied",
+		})
+	} else {
+		id := c.Param("id")
+		result, err := services.VoidBlacklistRecord(id)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"message": "Blacklist record inactivated successfully", "data": result})
+	}
+}
+
+// @Summary      List Blacklists
+// @Description  List Blacklists
+// @Tags         Blacklists
+// @Accept       json
+// @Produce      json
+// @Param        request  body      dto.BlackListsDto  true  "List Blacklists Request Body"
+// @Success      200      {object}  dto.BlackListsListing
+// @Router       /sys/budget/list [post]
+func ListPageBlacklistRecords(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
+	if !user.SuperAdmin {
+		c.JSON(403, gin.H{
+			"error": "Access denied",
+		})
+	} else {
+		var budgetPageDto dto.BlackListsDto
+		if err := c.ShouldBindJSON(&budgetPageDto); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		budgets, err := services.ListBlacklistRecords(&budgetPageDto)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to list budgets"})
+			return
+		}
+		c.JSON(http.StatusOK, budgets)
+	}
+}
+
 func RegisterBlacklistRoutes(rg *gin.RouterGroup, handle *jwt.GinJWTMiddleware) {
 	BlacklistGroup := rg.Group("/base/blacklist", handle.MiddlewareFunc())
 	{
 		BlacklistGroup.POST("/create", CreateBlacklistRecord)
 		BlacklistGroup.GET("/one/:id", GetBlacklistRecordById)
-
+		BlacklistGroup.DELETE("/void/:id", InactiveBlacklistRecord)
+		BlacklistGroup.POST("/list", ListPageBlacklistRecords)
 	}
 }
