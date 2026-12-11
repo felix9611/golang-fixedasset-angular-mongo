@@ -87,3 +87,38 @@ func GetOneBlacklistRecord(id string) (interface{}, error) {
 		return &backListRecord, nil
 	}
 }
+
+func VoidBlacklistRecord(id string) (interface{}, error) {
+	collection := config.GetCollection("black_list")
+	objectID, err := primitive.ObjectIDFromHex(id)
+	if err != nil {
+		return nil, err
+
+	}
+	filter := bson.M{"_id": objectID}
+
+	var backListRecord models.BlackList
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	err = collection.FindOne(ctx, filter).Decode(&backListRecord)
+	if err != nil {
+		return nil, err
+	}
+
+	if backListRecord.Status == 0 {
+		return gin.H{"error": "This Budget Record is voided!"}, nil
+	} else {
+		update := bson.M{
+			"$set": bson.M{
+				"status":    0,
+				"updatedAt": time.Now(),
+			},
+		}
+		_, err := collection.UpdateOne(ctx, filter, update)
+		if err != nil {
+			return nil, err
+		}
+		return gin.H{"message": "Blacklist Record voided successfully"}, nil
+	}
+}
