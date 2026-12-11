@@ -17,7 +17,7 @@ import (
 // @Produce      json
 // @Param        request  body      models.Blacklist  true  "Blacklist Request Body"
 // @Success      200      {object}  dto.GeneralCreateResponseBody
-// @Router      /base/budget/create [post]
+// @Router      /base/blacklist/create [post]
 func CreateBlacklistRecord(c *gin.Context) {
 	value, _ := c.Get(identityKey)
 	user, ok := value.(*auth.AuthUser)
@@ -47,9 +47,42 @@ func CreateBlacklistRecord(c *gin.Context) {
 	}
 }
 
+// @Summary      Get one Blacklist record by id
+// @Description  Get one Blacklist record by id
+// @Tags         Blacklist
+// @Accept       json
+// @Produce      json
+// @Param        id   path      string  true  "Blacklist ID"
+// @Success      200      {object}  models.Blacklists
+// @Router       /base/blacklist/one/{id} [get]
+func GetBlacklistRecordById(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
+	if !user.SuperAdmin {
+		c.JSON(403, gin.H{
+			"error": "Access denied",
+		})
+	} else {
+		id := c.Param("id")
+		result, err := services.GetOneBlacklistRecord(id)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusOK, result)
+	}
+}
+
 func RegisterBlacklistRoutes(rg *gin.RouterGroup, handle *jwt.GinJWTMiddleware) {
-	BudgetGroup := rg.Group("/base/blacklist", handle.MiddlewareFunc())
+	BlacklistGroup := rg.Group("/base/blacklist", handle.MiddlewareFunc())
 	{
-		BudgetGroup.POST("/create", CreateBlacklistRecord)
+		BlacklistGroup.POST("/create", CreateBlacklistRecord)
+		BlacklistGroup.GET("/one/:id", GetBlacklistRecordById)
+
 	}
 }
