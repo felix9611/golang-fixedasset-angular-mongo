@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"golang-fixedasset-mongo-backend/backend/config"
+	"golang-fixedasset-mongo-backend/backend/dto"
 	"golang-fixedasset-mongo-backend/backend/models"
 	"net/netip"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
+	"go.mongodb.org/mongo-driver/mongo"
 )
 
 func CreateBlacklistRecord(blacklist *models.BlackList) (interface{}, error) {
@@ -121,4 +123,50 @@ func VoidBlacklistRecord(id string) (interface{}, error) {
 		}
 		return gin.H{"message": "Blacklist Record voided successfully"}, nil
 	}
+}
+
+func ListBlacklistRecords(pageDto *dto.BlackListsDto) (interface{}, error) {
+	collection := config.GetCollection("black_list")
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	if pageDto.Page < 1 {
+		pageDto.Page = 1
+	}
+
+	if pageDto.Limit < 1 {
+		pageDto.Limit = 10
+	}
+
+	skip := (pageDto.Page - 1) * pageDto.Limit
+	limit := pageDto.Limit
+
+	filter := bson.M{
+		"status": 1,
+	}
+
+	count, errCount := collection.CountDocuments(ctx, filter)
+	if errCount != nil {
+		return nil, errCount
+	}
+
+	pipeline := mongo.Pipeline{
+		{{Key: "$match", Value: filter}},
+		{{Key: "$sort", Value: bson.D{{Key: "created_at", Value: -1}}}},
+		{{Key: "$skip", Value: skip}},
+		{{Key: "$limit", Value: limit}},
+	}
+
+	cursor, err := collection.Aggregate(ctx, pipeline)
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close(ctx)
+
+	var results []models.BlackList
+	if err := cursor.All(ctx, &results); err != nil {
+		return nil, err
+	}
+
+	return dto.BlackListsListing{Lists: results, Total: count, Page: int(pageDto.Page), Limit: int(pageDto.Limit)}, nil
 }
