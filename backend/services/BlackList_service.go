@@ -10,6 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
 func CreateBlacklistRecord(blacklist *models.BlackList) (interface{}, error) {
@@ -36,8 +37,8 @@ func CreateBlacklistRecord(blacklist *models.BlackList) (interface{}, error) {
 	}
 
 	count, err := collection.CountDocuments(context.Background(), filter)
-	if err != nil {
 
+	if count == 0 {
 		if blacklist.Status == 0 {
 			blacklist.Status = 1
 		}
@@ -54,13 +55,35 @@ func CreateBlacklistRecord(blacklist *models.BlackList) (interface{}, error) {
 		if err != nil {
 			return nil, err
 		}
+		CreateActionRecord("Blacklist Create", "POST", "Blacklist", blacklist, "Failed")
 		return result, nil
-	}
-
-	if count == 0 {
-		return nil, err
 	} else {
 		CreateActionRecord("Asset Type Create", "POST", "Asset Type", blacklist, "Failed")
 		return gin.H{"error": "This asset Type already exists"}, nil
+	}
+}
+
+func GetOneBlacklistRecord(id string) (interface{}, error) {
+	collection := config.GetCollection("black_list")
+	objectID, err := primitive.ObjectIDFromHex(id)
+	if err != nil {
+		return nil, err
+
+	}
+	filter := bson.M{"_id": objectID}
+
+	var backListRecord models.BlackList
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	err = collection.FindOne(ctx, filter).Decode(&backListRecord)
+	if err != nil {
+		return nil, err
+	}
+
+	if backListRecord.Status == 0 {
+		return gin.H{"error": "This Budget Record is voided!"}, nil
+	} else {
+		return &backListRecord, nil
 	}
 }
