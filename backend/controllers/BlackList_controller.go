@@ -106,7 +106,7 @@ func InactiveBlacklistRecord(c *gin.Context) {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
-		c.JSON(http.StatusOK, gin.H{"message": "Blacklist record inactivated successfully", "data": result})
+		c.JSON(http.StatusOK, result)
 	}
 }
 
@@ -145,12 +145,49 @@ func ListPageBlacklistRecords(c *gin.Context) {
 	}
 }
 
+// @Summary      Update one Blacklist record
+// @Description  Update one Blacklist record
+// @Tags         Blacklists
+// @Accept       json
+// @Produce      json
+// @Param        request  body      models.Blacklists  true  "Blacklist Request Body for update"
+// @Success      200      {object}  dto.GeneralUpdateInactiveResponseBody
+// @Router      /base/blacklist/update [post]
+func UpdateBlacklistRecord(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
+	if !user.SuperAdmin {
+		c.JSON(403, gin.H{
+			"error": "Access denied",
+		})
+	} else {
+		var blacklist models.BlackLists
+		if err := c.ShouldBindJSON(&blacklist); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+
+		result, err := services.UpdateBlackListRecord(&blacklist)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusOK, result)
+	}
+}
+
 func RegisterBlacklistRoutes(rg *gin.RouterGroup, handle *jwt.GinJWTMiddleware) {
 	BlacklistGroup := rg.Group("/base/blacklist", handle.MiddlewareFunc())
 	{
 		BlacklistGroup.POST("/create", CreateBlacklistRecord)
 		BlacklistGroup.GET("/one/:id", GetBlacklistRecordById)
-		BlacklistGroup.DELETE("/void/:id", InactiveBlacklistRecord)
+		BlacklistGroup.DELETE("/remove/:id", InactiveBlacklistRecord)
 		BlacklistGroup.POST("/list", ListPageBlacklistRecords)
+		BlacklistGroup.POST("/update", UpdateBlacklistRecord)
 	}
 }

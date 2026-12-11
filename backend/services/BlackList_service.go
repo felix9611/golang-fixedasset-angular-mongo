@@ -16,7 +16,7 @@ import (
 )
 
 func CreateBlacklistRecord(blacklist *models.BlackLists) (interface{}, error) {
-	collection := config.GetCollection("black_list")
+	collection := config.GetCollection("black_lists")
 
 	if blacklist.IpAddress == "" {
 		CreateActionRecord("Asset Type Create", "POST", "Asset Type", blacklist, "Failed")
@@ -66,7 +66,7 @@ func CreateBlacklistRecord(blacklist *models.BlackLists) (interface{}, error) {
 }
 
 func GetOneBlacklistRecord(id string) (interface{}, error) {
-	collection := config.GetCollection("black_list")
+	collection := config.GetCollection("black_lists")
 	objectID, err := primitive.ObjectIDFromHex(id)
 	if err != nil {
 		return nil, err
@@ -91,7 +91,7 @@ func GetOneBlacklistRecord(id string) (interface{}, error) {
 }
 
 func VoidBlacklistRecord(id string) (interface{}, error) {
-	collection := config.GetCollection("black_list")
+	collection := config.GetCollection("black_lists")
 	objectID, err := primitive.ObjectIDFromHex(id)
 	if err != nil {
 		return nil, err
@@ -121,12 +121,12 @@ func VoidBlacklistRecord(id string) (interface{}, error) {
 		if err != nil {
 			return nil, err
 		}
-		return gin.H{"message": "Blacklist Record voided successfully"}, nil
+		return gin.H{"acknowledged": true}, nil
 	}
 }
 
 func ListBlacklistRecords(pageDto *dto.BlackListsDto) (interface{}, error) {
-	collection := config.GetCollection("black_list")
+	collection := config.GetCollection("black_lists")
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
@@ -169,4 +169,30 @@ func ListBlacklistRecords(pageDto *dto.BlackListsDto) (interface{}, error) {
 	}
 
 	return dto.BlackListsListing{Lists: results, Total: count, Page: int(pageDto.Page), Limit: int(pageDto.Limit)}, nil
+}
+
+func UpdateBlackListRecord(updatedData *models.BlackLists) (interface{}, error) {
+	collection := config.GetCollection("black_lists")
+
+	filter := bson.M{"_id": updatedData.ID}
+
+	var existingRecord models.BlackLists
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	err := collection.FindOne(ctx, filter).Decode(&existingRecord)
+	if err != nil {
+		return nil, err
+	}
+
+	if existingRecord.Status == 0 {
+		return gin.H{"error": "This Budget Record is voided!"}, nil
+	} else {
+		updatedData.UpdatedAt = time.Now()
+		result, err := collection.UpdateOne(ctx, filter, bson.M{"$set": updatedData})
+		if err != nil {
+			return nil, err
+		}
+		return result, nil
+	}
 }
