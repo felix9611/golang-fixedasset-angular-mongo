@@ -19,6 +19,7 @@ import { findMenuItem } from '../../../tool-function'
 import { UserStoreService } from '../../../../../state/user.service'
 import { Subscription } from 'rxjs'
 import { FilterListApiSmall, ListOption } from '../../../components/filter-list-small/filter-list.component'
+import { FilterListApi } from '../../../components/filter-list/filter-list.component'
 
 @Component({
     standalone: true,
@@ -34,7 +35,8 @@ import { FilterListApiSmall, ListOption } from '../../../components/filter-list-
         NzInputModule, 
         NzPaginationModule, 
         FormsModule,
-        FilterListApiSmall
+        FilterListApiSmall,
+        FilterListApi
     ],
     templateUrl: './stock-take-list.component.html',
     styleUrl: './stock-take-list.component.css',
