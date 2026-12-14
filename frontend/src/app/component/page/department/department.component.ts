@@ -110,15 +110,6 @@ export class DepartmentComponent {
             this.message.success('Save successful!')
             this.closeDialog()
             this.loadDepartmentLists()
-
-            this.editForm = {
-                id: '',
-                deptCode: '',
-                deptName: '',
-                remark: ''
-            }
-
-            this.okText = 'Create'
         }
     }
 
@@ -133,6 +124,14 @@ export class DepartmentComponent {
     }
 
     closeDialog() {
+        this.editForm = {
+            id: '',
+            deptCode: '',
+            deptName: '',
+            remark: ''
+        }
+            
+        this.okText = 'Create'
         this.editFormDialog = false
     }
 
