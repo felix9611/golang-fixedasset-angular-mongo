@@ -25,8 +25,7 @@ import { uploadImgToBase64 } from '../../../../../tool/imageUpload'
 import { FileViewComponent } from '../../../components/file-view-dialog/file-view-dialog.component'
 import { findMenuItem } from '../../../tool-function'
 import { UserStoreService } from '../../../../../state/user.service'
-import { FilterListApiSmall, ListOption } from '../../../components/filter-list-small/filter-list.component'
-// import { UploadComponentComponent } from '../../../components/upload-component/upload-component.component'
+import { FilterListApi, ListOption } from '../../../components/filter-list/filter-list.component'
 
 @Component({
     // selector: 'app-footer',
@@ -51,7 +50,7 @@ import { FilterListApiSmall, ListOption } from '../../../components/filter-list-
         NzIconModule,
         NzModalModule,
         FileViewComponent,
-        FilterListApiSmall,
+        FilterListApi,
     ],
     templateUrl: './asset-form.component.html',
     styleUrl: './asset-form.component.css',
