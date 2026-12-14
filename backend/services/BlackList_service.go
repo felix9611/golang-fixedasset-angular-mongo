@@ -13,7 +13,41 @@ import (
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
 )
+
+func BlacklistLength() (int64, error) {
+	collection := config.GetCollection("black_lists")
+	filter := bson.M{
+		"status": 1,
+	}
+	count, err := collection.CountDocuments(context.Background(), filter, options.Count())
+	if err != nil {
+		return 0, err
+	}
+	return count, nil
+}
+
+func IsBlocked(ipAddress string) (bool, error) {
+	collection := config.GetCollection("black_lists")
+
+	filter := bson.M{
+		"ipAddress": ipAddress,
+		"status":    1,
+	}
+
+	count, err := collection.CountDocuments(
+		context.Background(),
+		filter,
+		options.Count().SetLimit(1),
+	)
+
+	if err != nil {
+		return false, err
+	}
+
+	return count > 0, nil
+}
 
 func CreateBlacklistRecord(blacklist *models.BlackLists) (interface{}, error) {
 	collection := config.GetCollection("black_lists")
