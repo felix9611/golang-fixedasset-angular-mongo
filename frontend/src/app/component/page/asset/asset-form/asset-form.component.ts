@@ -200,15 +200,24 @@ export class AssetFormComponent implements OnInit {
         })
     }
 
+    dateFieldFormat(data: string) {
+        return data ? moment(data).format(`yyyy-MM-DDTHH:mm:ss`) : null
+    }
+
     async getOne() {
-        const res = await getApiWithAuth(`/asset/asset-list/one/${ this.theId}`)
-        if (res.error) {
-            this.message.error(res.error)
-        } else if (!res.error) {
-            this.editForm = res
+        const result = await getApiWithAuth(`/asset/asset-list/one/${ this.theId}`)
+        if (result.error) {
+            this.message.error(result.error)
+        } else if (!result.error) {
+            this.editForm = result
             this.editForm.assetListFiles = await getApiWithAuth(`/asset/asset-list/load-file/${this.theId}`)
+
+            this.editForm.purchaseDate = this.dateFieldFormat(result.purchaseDate) || ''
+            this.editForm.invoiceDate = this.dateFieldFormat(result.invoiceDate) || ''
+            this.editForm.voucherUsedDate = this.dateFieldFormat(result.voucherUsedDate) || ''
+            this.editForm.maintenancePeriodStart = this.dateFieldFormat(result.maintenancePeriodStart) || ''
+            this.editForm.maintenancePeriodEnd = this.dateFieldFormat(result.maintenancePeriodEnd) || ''
         }
-        
     }
     
     taxInfoOnChanges(event: Event) {
