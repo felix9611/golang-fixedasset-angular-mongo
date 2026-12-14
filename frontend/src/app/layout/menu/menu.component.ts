@@ -48,19 +48,6 @@ export class MenuComponent implements OnInit{
     activeChild: any = null
     expandedMenus: any[] = []
 
-    sortMenusRecursive(menus: any[]): any[] {
-    // 先排序本層
-        menus.sort((a, b) => a.sort - b.sort);
-
-        // 再遞歸排序 childrens
-        for (const menu of menus) {
-            if (menu.childrens && menu.childrens.length > 0) {
-            menu.childrens = this.sortMenusRecursive(menu.childrens)
-            }
-        }
-
-        return menus
-    }
 
     toggleMenu(item: any) {
         if (this.expandedMenus.includes(item)) {
@@ -79,119 +66,127 @@ export class MenuComponent implements OnInit{
         this.activeChild = child
     }
 
-
+    sortMenusRecursive(menus: any[]): any[] {
+        menus.sort((a, b) => a.sort - b.sort);
+        for (const menu of menus) {
+            if (menu.childrens && menu.childrens.length > 0) {
+            menu.childrens = this.sortMenusRecursive(menu.childrens)
+            }
+        }
+        return menus
+    }
 
     menuItems: any[] = [
         {
             path: '',
-            name: 'Home',
+            label: 'Home',
             icon: 'home'
         },
         {
-            name: 'System Management',
+            label: 'System Management',
             icon: 'settings',
             isOpen: false,
             childrens: [
                 {
-                    name: 'User',
+                    label: 'User',
                     path: 'users',
                     icon: 'account-circle'
                 },
                 {
-                    name: 'Role',
+                    label: 'Role',
                     path: 'role',
                     icon: ''
                 },
                 {
-                    name: 'Menu',
+                    label: 'Menu',
                     icon: '',
                     path: 'menu'
                 },
                 {
-                    name: 'Department',
-                    path: 'departments',
+                    label: 'Department',
+                    path: 'department',
                     icon: 'team_dashboard'
                 }
             ]
         },
         {
-            name: 'Base Management',
+            label: 'Base Management',
             icon: 'dock_to_bottom',
             isOpen: false,
             childrens: [
                 {
-                    name: 'Tax Information',
+                    label: 'Tax Information',
                     icon: '',
                     path: 'tax-information'
                 },
                 {
-                    name: 'Budget',
+                    label: 'Budget',
                     path: 'budget',
                     icon: ''
                 },
                 {
-                    name: 'Action Log',
+                    label: 'Action Log',
                     icon: '',
                     path: 'action-record'
                 },
                 {
-                    name: 'Vendor',
+                    label: 'Vendor',
                     icon: '',
                     path: 'vendor'
                 },
                 {
-                    name: 'Location',
+                    label: 'Location',
                     path: 'location',
                     icon: 'location'
                 },
                 {
-                    name: 'Code Type',
+                    label: 'Code Type',
                     icon: '',
                     path: 'code-type'
                 }
             ]
         },
         {
-            name: 'Asset Managemnt',
+            label: 'Asset Managemnt',
             icon: 'save',
             childrens: [
                 {
-                    name: 'Asset Type',
+                    label: 'Asset Type',
                     icon: '',
                     path: 'asset-type'
                 },
                 {
-                    name: 'Asset List',
+                    label: 'Asset List',
                     icon: '',
                     path: 'asset-lists'
                 },
                 {
-                    name: 'Create Asset',
+                    label: 'Create Asset',
                     icon: '',
                     path: 'asset-create'
                 },
                 {
-                    name: 'Stock Take',
+                    label: 'Stock Take',
                     icon: '',
                     path: 'stock-takes'
                 },
                 {
-                    name: 'Asset List Report',
+                    label: 'Asset List Report',
                     icon: '',
                     path: 'asset-list-all'
                 },
                 {
-                    name: 'Inventory Record',
+                    label: 'Inventory Record',
                     icon: '',
                     path: 'inventory-record'
                 },
                 {
-                    name: 'Repair Record',
+                    label: 'Repair Record',
                     icon: '',
                     path: 'repair-records'
                 },
                 {
-                    name: 'Write Off Record',
+                    label: 'Write Off Record',
                     path: 'write-off-list'
                 }
             ]
