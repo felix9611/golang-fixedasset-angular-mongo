@@ -1,251 +1,284 @@
 <div class="bg-white px-[2rem]">
-    <div class="p-1  lg:p-6"  *ngIf="userRightInside.read">
-        <div class="flex gap-2 py-5">
-            <div class="w-[150px]">
-                <input class="h-full" nz-input type="text" id="name" name="name" placeholder="Input Name/Code" [(ngModel)]="searchForm.name" />
-            </div>
-            <div class="w-[245px]">
-                <nz-range-picker
-                    nzSize="large"
-                    class="h-full"
-                    name="date"
-                    [nzShowTime]="{ nzFormat: 'HH:mm' }"
-                    nzFormat="yyyy-MM-dd HH:mm:ss"
-                    [(ngModel)]="searchForm.date"
-                ></nz-range-picker>
-            </div>
-           <div class="w-[200px]">
-                <app-filter-list-small
-                    label="Location"
-                    [apiUrl]="'/base/location/filter/list'"
-                    [requestBody]="placeSearchForm"
-                    [postApi]="loadPlaceLists"
-                    [multiple]="true"
-                    [searchDataKey]="['placeCode', 'placeName']"
-                    [(value)]="searchForm.placeIds"
-                    (valueChange)="searchForm.placeIds"
-                />
-            </div>
-            <div class="w-[200px]">
-                <app-filter-list-small
-                    label="Department"
-                    [apiUrl]="'/sys/department/list'"
-                    [requestBody]="deptSearchForm"
-                    [postApi]="loadDeptLists"
-                    [multiple]="true"
-                    [searchDataKey]="['deptCode', 'deptName']"
-                    [(value)]="searchForm.deptIds"
-                    (valueChange)="searchForm.deptIds"
-                />
-            </div>
-            <div (click)="loadBudgetLists()" class="w-[80px]  border-1 border-[#54A4FF] hover:bg-[#2E7FDB] text-center px-1 py-2 rounded-lg">
-                Search
-            </div>
-            <div *ngIf="userRightInside.write" (click)="showDialog()" class="w-[80px] bg-[#54A4FF] hover:bg-[#2E7FDB] text-white text-center px-1 py-2 rounded-lg">
-                Create
-            </div>
-            <div *ngIf="userRightInside.upload" class="w-[180px] border-1 border-[#D17600] text-center py-2 rounded-lg">
-                <app-download-excel-template 
-                    class="text-[#D17600] hover:text-[#B06400]" 
-                    buttonLabel="Download Excel Template" 
-                    excelFileName="budget_template.xlsx" 
-                    [excelFieldList]="excelFieldList" 
-                />
-            </div>
-            <div *ngIf="userRightInside.upload" class="w-[100px] bg-[#54A4FF] hover:bg-[#2E7FDB] text-white text-center px-1 py-2 rounded-lg">
-                <app-upload-dialog
-                    uploadButtonLabel="Upload"
-                    uploadApiUrl="/base/budget/batch-create"
-                    [excelFieldList]="excelFieldList"
-                    [dbFieldList]="dbFieldList"
-                />
-            </div>
-            <div class="w-[150px] bg-[#ffac69] hover:bg-[#f0944a] text-white text-center px-1 py-2 rounded-lg">
-                <app-download-excel-data 
-                    [dataFieldList]="dbFieldList"
-                    buttonLabel="Download Excel Data"
-                    excelFileName="Budget_data.xlsx"
-                    [excelFieldList]="excelFieldList"
-                    downloadDataApiPath="/base/budget/filter/list"
-                    dataMode="post"
-                    [filterSet]="searchForm"
-                />
-            </div>
-        </div>
-        <nz-table
-                [nzData]="dataLists"
-                #dataTable
-                nzFrontPagination="false"
-            >
-                <thead>
-                    <tr>
-                        <th>Budget No</th>
-                        <th>budget Name</th>
-                        <th>From</th>
-                        <th>To</th>
-                        <th>Location</th>
-                        <th>Department</th>
-                        <th>Created At</th>
-                        <th>Updated At</th>
-                        <th class="text-center">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr *ngFor="let data of dataTable.data">
-                        <td>{{data.budgetNo}}</td>
-                        <td>{{data.budgetName}}</td>
-                        <td>{{  dateFormat(data.budgetFrom)  }}</td>
-                        <td>{{  dateFormat(data.budgetTo)  }}</td>
-                        <td>{{data.location && data.location.placeName}}</td>
-                        <td>{{data.department && data.department.deptName}}</td>
-                        <td>{{  dateFormat(data.createdAt)  }}</td>
-                        <td>{{  dateFormat(data.updatedAt)  }}</td>
-                        <td>
-                            <div class="flex gap-3">
-                                <div 
-                                    *ngIf="userRightInside.update"
-                                    (click)="getOneData(data._id)" 
-                                    class="w-[100px] hover:bg-[#90E975] bg-[#B7FFA1] border-1 border-[#3AB713] text-[#3AB713] text-center p-1 rounded-lg">
-                                    Edit
-                                </div>
-                                <div 
-                                    *ngIf="userRightInside.delete"
-                                    (click)="handleRomeve(data._id)"
-                                    class="w-[100px] bg-[#FFA8A8] hover:bg-[#EC7272] border-1 border-[#CB0000] text-[#CB0000] text-center p-1 rounded-lg">
-                                    Delete
-                                </div>
-                            </div>
-                        </td>
-                    </tr>
-                </tbody>
-        </nz-table>
-        <nz-pagination 
-            [nzPageIndex]="searchForm.page" 
-            [nzTotal]="totals" 
-            nzShowSizeChanger 
-            [nzPageSize]="searchForm.limit"
-            (nzPageIndexChange)="searchForm.page = $event; loadBudgetLists()"
-            (nzPageSizeChange)="searchForm.limit = $event; loadBudgetLists()"
-        ></nz-pagination>
-
-        <nz-modal 
-            nzWidth="600px"
-            [(nzVisible)]="editFormDialog" 
-            (nzOnCancel)="closeDialog()"
-            (nzOnOk)="submitForm()"
-            nzTitle="Budget Form"
-            [nzOkText]="okText"
-        >
-            <ng-container *nzModalContent>
-                <form nz-form>
-                    <nz-form-item>
-                        <div class="px-1 w-[105px] flex items-center">Department</div>
-                        <nz-form-control [nzSpan]="14">
-                            <app-filter-list-small
-                                label="Department"
-                                [apiUrl]="'/sys/department/list'"
-                                [requestBody]="deptSearchForm"
-                                [postApi]="loadDeptLists"
-                                [multiple]="false"
-                                [searchDataKey]="['deptCode', 'deptName']"
-                                [(singleValue)]="editForm.deptId"
-                                (singleValueChange)="editForm.deptId"
-                            />
-                        </nz-form-control>
-                    </nz-form-item>
-                    <nz-form-item>
-                        <div class="px-1 w-[105px] flex items-center">Location</div>
-                        <nz-form-control [nzSpan]="14">
-                            <app-filter-list-small
-                                label="Location"
-                                [apiUrl]="'/base/location/filter/list'"
-                                [requestBody]="placeSearchForm"
-                                [postApi]="loadPlaceLists"
-                                [multiple]="false"
-                                [searchDataKey]="['placeCode', 'placeName']"
-                                [(singleValue)]="editForm.placeId"
-                                (singleValueChange)="editForm.placeId"
-                            />
-                        </nz-form-control>
-                    </nz-form-item>
-                    <nz-form-item>
-                        <div class="px-1 w-[105px] flex items-center">Name</div>
-                      <nz-form-control [nzSpan]="14">
-                        <input nz-input type="text" id="name" name="name" [(ngModel)]="editForm.budgetName"/>
-                      </nz-form-control>
-                    </nz-form-item>
-                    <div class="grid md:grid-cols-2 gap-1">
-                        <nz-form-item>
-                            <div class="px-1 w-[105px] flex items-center">Year</div>
-                            <nz-form-control>
-                              <input nz-input type="text" id="year" name="year" [(ngModel)]="editForm.year"/>
-                            </nz-form-control>
-                        </nz-form-item>
-                        <nz-form-item>
-                            <div class="px-2 w-[80px] flex items-center">Month</div>
-                            <nz-form-control>
-                              <input nz-input type="text" id="month" name="month" [(ngModel)]="editForm.month"/>
-                            </nz-form-control>
-                        </nz-form-item>
+    @if (userRightInside.read) {
+        <div class="p-1  lg:p-6">
+            <div class="grid lg:grid-cols-12 gap-2 py-5">
+                <div >
+                    <input class="h-full" nz-input type="text" id="name" name="name" placeholder="Input Name/Code" [(ngModel)]="searchForm.name" />
+                </div>
+                <div class="lg:col-span-2">
+                    <nz-range-picker
+                        nzSize="large"
+                        class="h-full w-full"
+                        name="date"
+                        [nzShowTime]="{ nzFormat: 'HH:mm' }"
+                        nzFormat="yyyy-MM-dd HH:mm:ss"
+                        [(ngModel)]="searchForm.date"
+                    ></nz-range-picker>
+                </div>
+                <div class="lg:col-span-2">
+                    <app-filter-list-small
+                        label="Location"
+                        [apiUrl]="'/base/location/filter/list'"
+                        [requestBody]="placeSearchForm"
+                        [postApi]="loadPlaceLists"
+                        [multiple]="true"
+                        [searchDataKey]="['placeCode', 'placeName']"
+                        [(value)]="searchForm.placeIds"
+                        (valueChange)="searchForm.placeIds"
+                    />
+                </div>
+                <div class="lg:col-span-2">
+                    <app-filter-list-small
+                        label="Department"
+                        [apiUrl]="'/sys/department/list'"
+                        [requestBody]="deptSearchForm"
+                        [postApi]="loadDeptLists"
+                        [multiple]="true"
+                        [searchDataKey]="['deptCode', 'deptName']"
+                        [(value)]="searchForm.deptIds"
+                        (valueChange)="searchForm.deptIds"
+                    />
+                </div>
+                <div (click)="loadBudgetLists()" class="border-1 border-[#54A4FF] hover:bg-[#2E7FDB] text-center px-1 py-2 rounded-lg">
+                    Search
+                </div>
+                @if (userRightInside.write) {
+                    <div (click)="showDialog()" class="bg-[#54A4FF] hover:bg-[#2E7FDB] text-white text-center px-1 py-2 rounded-lg">
+                        Create
                     </div>
-                    <nz-form-item>
-                        <div class="px-1 w-[105px] flex items-center">Date From</div>
-                        <nz-form-control [nzSpan]="14">
-                            <nz-date-picker
-                                name="budgetFrom"
-                                nzShowTime
-                                nzFormat="yyyy-MM-dd HH:mm:ss"
-                                [(ngModel)]="editForm.budgetFrom"
-                            >
-                            </nz-date-picker>
-                        </nz-form-control>
-                    </nz-form-item>
-                    <nz-form-item>
-                        <div class="px-1 w-[105px] flex items-center">Date To</div>
-                        <nz-form-control [nzSpan]="14">
-                            <nz-date-picker
-                                name="budgetTo"
-                                nzShowTime
-                                nzFormat="yyyy-MM-dd HH:mm:ss"
-                                [(ngModel)]="editForm.budgetTo"
-                            >
-                            </nz-date-picker>
-                        </nz-form-control>
-                    </nz-form-item>
-                    <nz-form-item>
-                        <div class="px-1 w-[105px] flex items-center">Amount</div>
-                        <nz-form-control [nzSpan]="14">
-                            <nz-input-number class="w-[100%]" name="budgetAmount" [(ngModel)]="editForm.budgetAmount">
-                                <span nzInputPrefix>$</span>
-                            </nz-input-number>
-                        </nz-form-control>
-                    </nz-form-item>
-                    <nz-form-item>
-                        <div class="px-1 w-[105px] flex items-center">Status</div>
-                        <nz-form-control [nzSpan]="14">
-                          <input nz-input type="text" id="budgetStatus" name="budgetStatus" [(ngModel)]="editForm.budgetStatus"/>
-                        </nz-form-control>
-                      </nz-form-item>
-                    <nz-form-item>
-                        <div class="px-1 w-[105px] flex items-center">Remark</div>
-                        <nz-form-control [nzSpan]="14">
-                          <textarea nz-input id="remark" name="remark" [(ngModel)]="editForm.remark"></textarea>
-                        </nz-form-control>
-                    </nz-form-item>
-                </form>
-            </ng-container>
-           
-        </nz-modal>
+                }
+                @if (userRightInside.upload) {
+                    <div class="border-1 border-[#D17600] text-center py-2 rounded-lg">
+                        <app-download-excel-template 
+                            class="text-[#D17600] hover:text-[#B06400]" 
+                            buttonLabel="Download Excel Template" 
+                            excelFileName="budget_template.xlsx" 
+                            [excelFieldList]="excelFieldList" 
+                        />
+                    </div>
+                    <div class="bg-[#54A4FF] hover:bg-[#2E7FDB] text-white text-center px-1 py-2 rounded-lg">
+                        <app-upload-dialog
+                            uploadButtonLabel="Upload"
+                            uploadApiUrl="/base/budget/batch-create"
+                            [excelFieldList]="excelFieldList"
+                            [dbFieldList]="dbFieldList"
+                        />
+                    </div>
+                }
+                <div class="bg-[#ffac69] hover:bg-[#f0944a] text-white text-center px-1 py-2 rounded-lg">
+                    <app-download-excel-data 
+                        [dataFieldList]="dbFieldList"
+                        buttonLabel="Download Excel Data"
+                        excelFileName="BUDGET_data.xlsx"
+                        [excelFieldList]="excelFieldList"
+                        downloadDataApiPath="/base/budget/filter/list"
+                        dataMode="post"
+                        [filterSet]="searchForm"
+                    />
+                </div>
+            </div>
+            <div
+                class="py-2 overflow-auto"
+            >
+                <nz-table
+                    [nzData]="dataLists"
+                    #dataTable
+                    nzFrontPagination="false"
+                >
+                    <thead>
+                        <tr>
+                            <th>Budget No</th>
+                            <th>Budget Name</th>
+                            <th>From</th>
+                            <th>To</th>
+                            <th>Location</th>
+                            <th>Department</th>
+                            <th>Created At</th>
+                            <th>Updated At</th>
+                            <th class="text-center">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (data of dataTable.data; track data) {
+                            <tr>
+                                <td>{{data.budgetNo}}</td>
+                                <td>{{data.budgetName}}</td>
+                                <td>{{  dateFormat(data.budgetFrom)  }}</td>
+                                <td>{{  dateFormat(data.budgetTo)  }}</td>
+                                <td>{{data.place && data.place.placeName}}</td>
+                                <td>{{data.department && data.department.deptName}}</td>
+                                <td>{{  dateFormat(data.createdAt)  }}</td>
+                                <td>{{  dateFormat(data.updatedAt)  }}</td>
+                                <td>
+                                    <div class="flex gap-3">
+                                        @if (userRightInside.update) {
+                                            <div 
+                                                (click)="getOneData(data._id)" 
+                                                class="w-[100px] hover:bg-[#90E975] bg-[#B7FFA1] border-1 border-[#3AB713] text-[#3AB713] text-center p-1 rounded-lg">
+                                                Edit
+                                            </div>
+                                        }
+                                        @if (userRightInside.delete) {
+                                            <div 
+                                                (click)="handleRomeve(data._id)"
+                                                class="w-[100px] bg-[#FFA8A8] hover:bg-[#EC7272] border-1 border-[#CB0000] text-[#CB0000] text-center p-1 rounded-lg">
+                                                Delete
+                                            </div>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </nz-table>
+                <nz-pagination 
+                    [nzPageIndex]="searchForm.page" 
+                    [nzTotal]="totals" 
+                    nzShowSizeChanger 
+                    [nzPageSize]="searchForm.limit"
+                    (nzPageIndexChange)="searchForm.page = $event; loadBudgetLists()"
+                    (nzPageSizeChange)="searchForm.limit = $event; loadBudgetLists()"
+                ></nz-pagination>
+            </div>
 
-        <nz-modal
-            [(nzVisible)]="removeDialog" 
-            nzTitle="Confirm Delete"
-            (nzOnCancel)="closeRemoveDialog()"
-            (nzOnOk)="handleRemove()"
-        >
-            <ng-container *nzModalContent>
-                Are you sure to confirm invalidate this budget?
-            </ng-container>
-        </nz-modal>
-    </div>
+            <nz-modal 
+                class="lg:w-[600px]"
+                [(nzVisible)]="editFormDialog" 
+                (nzOnCancel)="closeDialog()"
+                (nzOnOk)="submitForm()"
+                nzTitle="Budget Form"
+                [nzOkText]="okText"
+            >
+                <ng-container *nzModalContent>
+                    <section
+                        class="[&_.filter-menu_input]:[background:#faf8fd]! [&_.filter-menu_input]:text-[11px]! [background:#fff] flex flex-col overflow-hidden [&_label]:block [&_label]:text-[0.95rem] [&_span]:font-bold [&_label]:text-[#7a7a7a] [&_label]:[margin-bottom:7px] [&_input:not([type='checkbox']):not([type='file'])]:block [&_input:not([type='checkbox']):not([type='file'])]:w-[100%] [&_input:not([type='checkbox']):not([type='file'])]:[border:1px_solid_#c7c7c7] [&_input:not([type='checkbox']):not([type='file'])]:rounded-[6px] [&_input:not([type='checkbox']):not([type='file'])]:p-[10px_11px] [&_input:not([type='checkbox']):not([type='file'])]:[background:#fefeff] [&_input:not([type='checkbox']):not([type='file'])]:[outline:none] [&_input:not([type='checkbox']):not([type='file'])]:[margin-top:2px] [&_input:not([type='checkbox']):not([type='file'])]:text-[#2e2e2e] [&_input:not([type='checkbox']):not([type='file'])]:text-[12px] [&_textarea]:block [&_textarea]:w-[100%] [&_textarea]:[border:1px_solid_#d4d4d4] [&_textarea]:rounded-[6px] [&_textarea]:p-[10px_11px] [&_textarea]:[background:#fefeff] [&_textarea]:[outline:none] [&_textarea]:[margin-top:7px] [&_textarea]:text-[#2e2e2e] [&_textarea]:text-[12px] [&_textarea]:[resize:vertical] [&_select]:block [&_select]:w-[100%] [&_select]:[border:1px_solid_#e5dfec] [&_select]:rounded-[6px] [&_select]:p-[10px_11px] [&_select]:[background:#fefeff] [&_select]:[outline:none] [&_select]:[margin-top:7px] [&_select]:text-[#2e2e2e] [&_select]:text-[12px] [&_input:focus]:[border-color:#e3e3e3] [&_input:focus]:[box-shadow:0_0_0_3px_#63636312] [&_textarea:focus]:[border-color:#e3e3e3] [&_textarea:focus]:[box-shadow:0_0_0_3px_#63636312] [&_select:focus]:[border-color:#e3e3e3] [&_select:focus]:[box-shadow:0_0_0_3px_#63636312] [&_.check-row_.check-name]:[border:0] [&_.check-row_.check-name]:m-[0] [&_.check-row_select]:w-[75px] [&_.check-row_select]:m-[0] [&_.check-row_select]:p-[5px] [&_.check-row_select]:text-[10px] [&_.comment_select]:w-[75px] [&_.comment_select]:p-[3px] [&_.comment_select]:text-[10px]"
+                    >
+                        <div
+                            class="overflow-y-auto [&_h3]:text-[1rem] [&_h3]:m-[0_0_5px] [&_h3_small]:[margin-left:8px] [&_h3_small]:text-[#aaa] [&_h3_small]:text-[11px]"
+                        >
+                            <div class="form-grid grid lg:grid-cols-2 gap-[0_12px]">
+                                <label>Department
+                                    <app-filter-list-api
+                                        label="Department"
+                                        [apiUrl]="'/sys/department/list'"
+                                        [requestBody]="deptSearchForm"
+                                        [postApi]="loadDeptLists"
+                                        [multiple]="false"
+                                        [searchDataKey]="['deptCode', 'deptName']"
+                                        [(singleValue)]="editForm.deptId"
+                                        (singleValueChange)="editForm.deptId"
+                                    />
+                                </label>
+                                <label>Location
+                                    <app-filter-list-api
+                                        label="Location"
+                                        [apiUrl]="'/base/location/filter/list'"
+                                        [requestBody]="placeSearchForm"
+                                        [postApi]="loadPlaceLists"
+                                        [multiple]="false"
+                                        [searchDataKey]="['placeCode', 'placeName']"
+                                        [(singleValue)]="editForm.placeId"
+                                        (singleValueChange)="editForm.placeId"
+                                    />
+                                </label>
+                            </div>
+                            <label>Budget Name
+                                <input
+                                    class="[font:inherit]"
+                                    [(ngModel)]="editForm.budgetName"
+                                    placeholder="Budget Name"
+                                />
+                            </label>
+                            <div class="form-grid grid lg:grid-cols-2 gap-[0_12px]">
+                                <label>Year
+                                    <input
+                                        class="[font:inherit]"
+                                        [(ngModel)]="editForm.year"
+                                        placeholder="Year"
+                                    />
+                                </label>
+                                <label>Month
+                                    <input
+                                        class="[font:inherit]"
+                                        [(ngModel)]="editForm.month"
+                                        placeholder="Year"
+                                    />
+                                </label>
+                                <label>Budget From
+                                    <input
+                                        class="[font:inherit]"
+                                        type="datetime-local"
+                                        [(ngModel)]="editForm.budgetFrom" 
+                                    />
+                                </label>
+                                <label>Budget To
+                                    <input
+                                        class="[font:inherit]"
+                                        type="datetime-local"
+                                        [(ngModel)]="editForm.budgetTo" 
+                                    />
+                                </label>
+                                <label>Year
+                                    <input
+                                        class="[font:inherit]"
+                                        [(ngModel)]="editForm.year"
+                                        placeholder="Year"
+                                    />
+                                </label>
+                                <label>Month
+                                    <input
+                                        class="[font:inherit]"
+                                        [(ngModel)]="editForm.month"
+                                        placeholder="Month"
+                                    />
+                                </label>
+                                <label>Amount
+                                    <div class="relative w-full">
+                                        <span class="absolute left-3 top-1/2 -translate-y-1/2">
+                                            $
+                                        </span>
+                                        <input
+                                            type="number"
+                                            class="left-6 w-full border rounded text-center"
+                                            name="budgetAmount"
+                                            [(ngModel)]="editForm.budgetAmount"
+                                            step="0.01"
+                                            min="0"
+                                        />
+                                    </div>
+                                </label>
+                                <label>Status
+                                    <input
+                                        class="[font:inherit]"
+                                        [(ngModel)]="editForm.budgetStatus"
+                                        placeholder="Status"
+                                    />
+                                </label>
+                            </div>
+                            <label>Remark
+                                <textarea
+                                    class="[font:inherit]"
+                                    [(ngModel)]="editForm.remark"
+                                    rows="3"
+                                    placeholder="Additional details..."
+                                ></textarea>
+                            </label>
+                        </div>
+                    </section>
+                </ng-container>
+            
+            </nz-modal>
+
+            <nz-modal
+                [(nzVisible)]="removeDialog" 
+                nzTitle="Confirm Delete"
+                (nzOnCancel)="closeRemoveDialog()"
+                (nzOnOk)="handleRemove()"
+            >
+                <ng-container *nzModalContent>
+                    Are you sure to confirm invalidate this budget?
+                </ng-container>
+            </nz-modal>
+        </div>
+    }
 </div>
