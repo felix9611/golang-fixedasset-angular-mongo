@@ -1,9 +1,10 @@
 <div class="bg-white px-[2rem]">
-    <div class="p-1  lg:p-6" *ngIf="userRightInside.read">
+    <div class="p-1  lg:p-2">
         <div class="text-center py-2 font-bold text-[1.5rem]">
             Asset List Report
         </div>
-        <nz-table
+        <div class="py-1 overflow-auto">
+            <nz-table
                 [nzData]="dataLists"
                 #dataTable
                 nzFrontPagination="false"
@@ -36,6 +37,7 @@
                         <td>{{  dateFormat(data.updatedAt)  }}</td>
                     </tr>
                 </tbody>
-        </nz-table>
+            </nz-table>
+        </div>
     </div>
 </div>
