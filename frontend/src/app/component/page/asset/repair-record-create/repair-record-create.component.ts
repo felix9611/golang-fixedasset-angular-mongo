@@ -103,9 +103,13 @@ export class RepairRecordCreateComponent implements OnInit {
         
     }
 
+    dateFieldFormat(data: string) {
+        return data ? moment(data).format(`yyyy-MM-DDTHH:mm:ss`) : ''
+    }
+
     async getOne(id: string) {
        this.editForm = await getApiWithAuth(`/asset/asset-list/one/${ id}`)
-        
+       this.editForm.purchaseDate = this.dateFieldFormat(this.editForm.purchaseDate)
     }
 
 

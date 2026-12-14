@@ -197,7 +197,6 @@ export class BudgetComponent {
 
     async handleRemove() {
         const url = `/base/budget/void/${this.handleRemoveId}`
-
         const res: any = await deleteApiWithAuth(url)
 
         if (res.error) {
@@ -213,6 +212,10 @@ export class BudgetComponent {
         return data ? moment(data).format('DD-MM-YYYY HH:mm') : null
     }
 
+    dateFieldFormat(data: string) {
+        return data ? moment(data).format(`yyyy-MM-DDTHH:mm:ss`) : null
+    }
+
     async getOneData(id: string) {
         const res = await getApiWithAuth(`/base/budget/one/${id}`)
         if (res.error) {
@@ -220,6 +223,8 @@ export class BudgetComponent {
         } else if (!res.error) {
             this.editForm = res
             this.okText = 'Update'
+            this.editForm.budgetFrom = this.dateFieldFormat(res.budgetFrom) || ''
+            this.editForm.budgetTo = this.dateFieldFormat(res.budgetTo) || ''
             this.showDialog()
         }
     }
