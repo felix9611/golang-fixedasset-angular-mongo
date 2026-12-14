@@ -130,6 +130,7 @@ export class StockTakeFormComponent implements OnInit {
             this.message.error(res.error)
         } else {
             this.editForm = res
+            this.editForm.createdTime = res.createdTime.split(' ')[0]
         }
     }
 
