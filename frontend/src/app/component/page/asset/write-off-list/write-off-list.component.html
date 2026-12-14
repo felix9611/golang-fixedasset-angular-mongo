@@ -1,93 +1,97 @@
 <div class="bg-white px-[2rem]">
-    <div class="p-1  lg:p-6"  *ngIf="userRightInside.read">
-        <div class="flex gap-2 py-5">
-            <div>
-                <nz-range-picker
-                    class="h-full"
-                    name="dateRange" 
-                    [nzShowTime]="{ nzFormat: 'HH:mm' }"
-                    nzFormat="yyyy-MM-dd HH:mm:ss"
-                    [(ngModel)]="searchForm.dateRange"
-                ></nz-range-picker>
-            </div>
-            <div class="w-[200px] h-full">
-                <app-filter-list-small
-                    label="Location"
-                    [apiUrl]="'/base/location/filter/list'"
-                    [requestBody]="placeSearchForm"
-                    [postApi]="loadPlaceLists"
-                    [multiple]="true"
-                    [searchDataKey]="['placeCode', 'placeName']"
-                    [(value)]="searchForm.placeIds"
-                    (valueChange)="searchForm.placeIds"
-                />
-            </div>
+    @if (userRightInside.read) {
+        <div class="p-1  lg:p-6">
+            <div class="grid lg:grid-cols-8 gap-2 py-5">
+                <div class="lg:col-span-2">
+                    <nz-range-picker
+                        class="h-full"
+                        name="dateRange" 
+                        [nzShowTime]="{ nzFormat: 'HH:mm' }"
+                        nzFormat="yyyy-MM-dd HH:mm:ss"
+                        [(ngModel)]="searchForm.dateRange"
+                    ></nz-range-picker>
+                </div>
+                <div class="lg:col-span-3 h-full">
+                    <app-filter-list-small
+                        label="Location"
+                        [apiUrl]="'/base/location/filter/list'"
+                        [requestBody]="placeSearchForm"
+                        [postApi]="loadPlaceLists"
+                        [multiple]="true"
+                        [searchDataKey]="['placeCode', 'placeName']"
+                        [(value)]="searchForm.placeIds"
+                        (valueChange)="searchForm.placeIds"
+                    />
+                </div>
 
-            <div (click)="loadWriteOffLists()" class="w-[100px]  border-1 border-[#54A4FF] hover:bg-[#2E7FDB] text-center px-1 py-2 rounded-lg">
-                Search
-            </div>
+                <div (click)="loadWriteOffLists()" class="border-1 border-[#54A4FF] hover:bg-[#2E7FDB] text-center px-1 py-2 rounded-lg">
+                    Search
+                </div>
 
-            <div class="w-[150px] bg-[#ffac69] hover:bg-[#f0944a] text-white text-center px-1 py-2 rounded-lg">
-                <app-download-excel-data 
-                    [dataFieldList]="dbFieldList"
-                    buttonLabel="Download Excel Data"
-                    excelFileName="Budget_data.xlsx"
-                    [excelFieldList]="excelFieldList"
-                    downloadDataApiPath="/asset/write-off/filter/list"
-                    dataMode="post"
-                    [filterSet]="searchForm"
-                />
+                <div class="bg-[#ffac69] hover:bg-[#f0944a] text-white text-center px-1 py-2 rounded-lg">
+                    <app-download-excel-data 
+                        [dataFieldList]="dbFieldList"
+                        buttonLabel="Download Excel Data"
+                        excelFileName="WRITE_OFF_data.xlsx"
+                        [excelFieldList]="excelFieldList"
+                        downloadDataApiPath="/asset/write-off/filter/list"
+                        dataMode="post"
+                        [filterSet]="searchForm"
+                    />
+                </div>
+            </div>
+            <div class="py-2 overflow-auto">
+                <nz-table
+                    [nzData]="dataLists"
+                    #dataTable
+                    nzFrontPagination="false"
+                >
+                    <thead>
+                        <tr>
+                            <th>Asset Code</th>
+                            <th>Asset Name</th>
+                            <th>Location Name</th>
+                            <th>Purchase Date</th>
+                            <th>Write Off Date</th>
+                            <th>Disposal Method</th>
+                            <th>Value of Remaining</th>
+                            <th>Created At</th>
+                            <th>Updated At</th>
+                        <!--  <th class="text-center">Action</th>-->
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let data of dataTable.data">
+                            <td>{{data.assetlist.assetCode}}</td>
+                            <td>{{data.assetlist.assetName}}</td>
+                            <td>{{data.location.placeName}}</td>
+                            <td>{{ dateFormat(data.assetlist.purchaseDate) }}</td>
+                            <td>{{ dateFormat(data.lastDay)}}</td>
+                            <td>{{data.disposalMethod}}</td>
+                            <td>${{ data.remainingValue || '0' }}</td>
+                            <td>{{  dateFormat(data.createdAt)  }}</td>
+                            <td>{{  dateFormat(data.updatedAt)  }}</td>
+                            <!--<td>
+                                <div class="flex gap-3">
+                                    <div 
+                                        (click)="openEdit(data._id)"
+                                        class="w-[100px] hover:bg-[#90E975] bg-[#B7FFA1] border-1 border-[#3AB713] text-[#3AB713] text-center p-1 rounded-lg">
+                                        Edit
+                                    </div>
+                                </div>
+                            </td>-->
+                        </tr>
+                    </tbody>
+                </nz-table>
+                <nz-pagination 
+                    [nzPageIndex]="searchForm.page" 
+                    [nzTotal]="totals" 
+                    nzShowSizeChanger 
+                    [nzPageSize]="searchForm.limit"
+                    (nzPageIndexChange)="searchForm.page = $event;loadWriteOffLists()"
+                    (nzPageSizeChange)="searchForm.limit = $event; loadWriteOffLists()"
+                ></nz-pagination>
             </div>
         </div>
-        <nz-table
-                [nzData]="dataLists"
-                #dataTable
-                nzFrontPagination="false"
-            >
-                <thead>
-                    <tr>
-                        <th>Asset Code</th>
-                        <th>Asset Name</th>
-                        <th>Location Name</th>
-                        <th>Purchase Date</th>
-                        <th>Write Off Date</th>
-                        <th>Disposal Method</th>
-                        <th>Value of Remaining</th>
-                        <th>Created At</th>
-                        <th>Updated At</th>
-                      <!--  <th class="text-center">Action</th>-->
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr *ngFor="let data of dataTable.data">
-                        <td>{{data.assetlist.assetCode}}</td>
-                        <td>{{data.assetlist.assetName}}</td>
-                        <td>{{data.location?.placeName}}</td>
-                        <td>{{ dateFormat(data.assetlist.purchaseDate) }}</td>
-                        <td>{{ dateFormat(data.lastDay)}}</td>
-                        <td>{{data.disposalMethod}}</td>
-                        <td>${{ data.remainingValue || '0' }}</td>
-                        <td>{{  dateFormat(data.createdAt)  }}</td>
-                        <td>{{  dateFormat(data.updatedAt)  }}</td>
-                        <!--<td>
-                            <div class="flex gap-3">
-                                <div 
-                                    (click)="openEdit(data._id)"
-                                    class="w-[100px] hover:bg-[#90E975] bg-[#B7FFA1] border-1 border-[#3AB713] text-[#3AB713] text-center p-1 rounded-lg">
-                                    Edit
-                                </div>
-                            </div>
-                        </td>-->
-                    </tr>
-                </tbody>
-        </nz-table>
-        <nz-pagination 
-            [nzPageIndex]="searchForm.page" 
-            [nzTotal]="totals" 
-            nzShowSizeChanger 
-            [nzPageSize]="searchForm.limit"
-            (nzPageIndexChange)="searchForm.page = $event;loadWriteOffLists()"
-            (nzPageSizeChange)="searchForm.limit = $event; loadWriteOffLists()"
-        ></nz-pagination>
-    </div>
+    }
 </div>
