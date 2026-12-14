@@ -1,6 +1,6 @@
 <div>
   <nz-modal 
-        nzWidth="550px"
+        nzWidth="700px"
         [(nzVisible)]="repairRecordDialog" 
         (nzOnCancel)="closeDialog()"
         (nzOnOk)="goToSave()"
@@ -8,120 +8,115 @@
         [nzOkLoading]="false"
     >
     <ng-container *nzModalContent>
-      <form nz-form class="grid lg:grid-cols-1 p-2 gap-2">
-        <nz-form-item>
-          <div class="px-1 w-[160px] flex items-center">Asset Code</div>
-          <nz-form-control>
-            <input class="w-[100%]" nz-input type="text" name="assetCode" [(ngModel)]="editForm.assetCode"  [disabled]="true" />
-          </nz-form-control>
-        </nz-form-item>
-        <nz-form-item>
-          <div class="px-1 w-[160px] flex items-center">Asset Name</div>
-          <nz-form-control>
-            <input class="w-[100%]" nz-input type="text" name="assetName" [(ngModel)]="editForm.assetName" [disabled]="true"/>
-          </nz-form-control>
-        </nz-form-item>
-        <nz-form-item>
-          <div class="px-1 w-[160px] flex items-center">Purchase Date</div>
-          <nz-form-control>
-            <nz-date-picker
-                [disabled]="true"
-                class="w-[100%]"
-                name="purchaseDate"
-                nzShowTime
-                nzFormat="yyyy-MM-dd HH:mm:ss"
+      <section
+          class="[&_.filter-menu_input]:[background:#faf8fd]! [&_.filter-menu_input]:text-[11px]! [background:#fff] flex flex-col overflow-hidden [&_label]:block [&_label]:text-[0.95rem] [&_span]:font-bold [&_label]:text-[#7a7a7a] [&_label]:[margin-bottom:7px] [&_input:not([type='checkbox']):not([type='file'])]:block [&_input:not([type='checkbox']):not([type='file'])]:w-[100%] [&_input:not([type='checkbox']):not([type='file'])]:[border:1px_solid_#c7c7c7] [&_input:not([type='checkbox']):not([type='file'])]:rounded-[6px] [&_input:not([type='checkbox']):not([type='file'])]:p-[10px_11px] [&_input:not([type='checkbox']):not([type='file'])]:[background:#fefeff] [&_input:not([type='checkbox']):not([type='file'])]:[outline:none] [&_input:not([type='checkbox']):not([type='file'])]:[margin-top:2px] [&_input:not([type='checkbox']):not([type='file'])]:text-[#2e2e2e] [&_input:not([type='checkbox']):not([type='file'])]:text-[12px] [&_textarea]:block [&_textarea]:w-[100%] [&_textarea]:[border:1px_solid_#d4d4d4] [&_textarea]:rounded-[6px] [&_textarea]:p-[10px_11px] [&_textarea]:[background:#fefeff] [&_textarea]:[outline:none] [&_textarea]:[margin-top:7px] [&_textarea]:text-[#2e2e2e] [&_textarea]:text-[12px] [&_textarea]:[resize:vertical] [&_select]:block [&_select]:w-[100%] [&_select]:[border:1px_solid_#e5dfec] [&_select]:rounded-[6px] [&_select]:p-[10px_11px] [&_select]:[background:#fefeff] [&_select]:[outline:none] [&_select]:[margin-top:7px] [&_select]:text-[#2e2e2e] [&_select]:text-[12px] [&_input:focus]:[border-color:#e3e3e3] [&_input:focus]:[box-shadow:0_0_0_3px_#63636312] [&_textarea:focus]:[border-color:#e3e3e3] [&_textarea:focus]:[box-shadow:0_0_0_3px_#63636312] [&_select:focus]:[border-color:#e3e3e3] [&_select:focus]:[box-shadow:0_0_0_3px_#63636312] [&_.check-row_.check-name]:[border:0] [&_.check-row_.check-name]:m-[0] [&_.check-row_select]:w-[75px] [&_.check-row_select]:m-[0] [&_.check-row_select]:p-[5px] [&_.check-row_select]:text-[10px] [&_.comment_select]:w-[75px] [&_.comment_select]:p-[3px] [&_.comment_select]:text-[10px]"
+      >
+        <div
+          class="overflow-y-auto [&_h3]:text-[1rem] [&_h3]:m-[0_0_5px] [&_h3_small]:[margin-left:8px] [&_h3_small]:text-[#aaa] [&_h3_small]:text-[11px]"
+        >
+          <div class="form-grid grid lg:grid-cols-3 gap-[0_12px]">
+            <label>Asset Code
+              <input
+                class="[font:inherit]"
+                [(ngModel)]="editForm.assetCode"
+                disabled
+              />
+            </label>
+            <label class="lg:col-span-2">Asset Name
+              <input
+                class="[font:inherit]"
+                [(ngModel)]="editForm.assetName"
+                disabled
+              />
+            </label>
+            <label class="lg:col-span-2">Purchase Date
+              <input
+                class="[font:inherit]"
                 [(ngModel)]="editForm.purchaseDate"
-            >
-            </nz-date-picker>
-          </nz-form-control>
-        </nz-form-item>
-        <nz-form-item>
-          <div class="px-1 w-[160px] flex items-center">Repair Reason</div>
-          <nz-form-control>
-            <input class="w-[100%]" nz-input type="text" name="repairReason" [(ngModel)]="editForm.repairReason"/>
-          </nz-form-control>
-        </nz-form-item>
-        <nz-form-item>
-          <div class="px-1 w-[160px] flex items-center">Maintenance Reriod</div>
-          <nz-form-control>
-            <label nz-checkbox name="maintenanceReriod" [(ngModel)]="editForm.maintenanceReriod"></label>
-          </nz-form-control>
-        </nz-form-item>
-
-        <nz-form-item>
-          <div class="px-1 w-[160px] flex items-center">Maintenance Start Date</div>
-          <nz-form-control>
-            <nz-date-picker
-                class="w-[100%]"
-                name="maintenanceDate"
-                nzShowTime
-                nzFormat="yyyy-MM-dd HH:mm:ss"
+                type="datetime-local"
+                disabled
+              />
+            </label>
+            <label class="flex items-center justify-center gap-2 h-[50px] mt-[26px]">
+              <input
+                class="[font:inherit] m-0"
+                type="checkbox"
+                [(ngModel)]="editForm.maintenanceReriod"
+              /> In Maintenance Reriod
+            </label>
+            <label class="lg:col-span-4">Repair Reason
+              <textarea
+                class="[font:inherit]"
+                [(ngModel)]="editForm.repairReason"
+                rows="2"
+                placeholder="Additional details..."
+              ></textarea>
+            </label>
+          </div>
+          <div class="form-grid grid lg:grid-cols-2 gap-[0_12px]">
+            <label>Maintenance Date Start
+              <input
+                class="[font:inherit]"
                 [(ngModel)]="editForm.maintenanceDate"
-            >
-            </nz-date-picker>
-          </nz-form-control>
-        </nz-form-item>
-
-        <nz-form-item>
-          <div class="px-1 w-[160px] flex items-center">Maintenance Finish Date</div>
-          <nz-form-control>
-            <nz-date-picker
-                class="w-[100%]"
-                name="maintenanceFinishDate"
-                nzShowTime
-                nzFormat="yyyy-MM-dd HH:mm:ss"
-                [(ngModel)]="editForm.maintenanceFinishDate"
-            >
-            </nz-date-picker>
-          </nz-form-control>
-        </nz-form-item>
-
-        <nz-form-item>
-          <div class="px-1 w-[160px] flex items-center">Maintenance Name</div>
-          <nz-form-control>
-            <input class="w-[100%]" nz-input type="text" name="maintenanceName" [(ngModel)]="editForm.maintenanceName"/>
-          </nz-form-control>
-        </nz-form-item>
-
-        <nz-form-item>
-          <div class="px-1 w-[160px] flex items-center">Repair Invoice Date</div>
-          <nz-form-control>
-            <nz-date-picker
-                class="w-[100%]"
-                name="repairInvoiceDate"
-                nzShowTime
-                nzFormat="yyyy-MM-dd HH:mm:ss"
+                type="datetime-local"
+              />
+            </label>
+            <label>Maintenance Date Finish
+              <input
+                class="[font:inherit]"
+                [(ngModel)]="editForm.maintenanceDate"
+                type="datetime-local"
+              />
+            </label>
+          </div>
+          <label>Maintenance Name
+            <input
+              class="[font:inherit]"
+              [(ngModel)]="editForm.maintenanceName"
+              placeholder="Maintenance Name"
+            />
+          </label>
+          <div class="form-grid grid lg:grid-cols-3 gap-[0_12px]">
+            <label>Repair Invoice Date
+              <input
+                class="[font:inherit]"
                 [(ngModel)]="editForm.repairInvoiceDate"
-            >
-            </nz-date-picker>
-          </nz-form-control>
-        </nz-form-item>
-
-        <nz-form-item>
-          <div class="px-1 w-[160px] flex items-center">Repair InvoiceNo</div>
-          <nz-form-control>
-            <input class="w-[100%]" nz-input type="text" name="repairInvoiceNo" [(ngModel)]="editForm.repairInvoiceNo"/>
-          </nz-form-control>
-        </nz-form-item>
-
-        <nz-form-item>
-          <div class="px-1 w-[160px] flex items-center">Repair Amount</div>
-          <nz-form-control>
-              <nz-form-control class="w-full">
-                <nz-input-number [style.width.%]="100" name="repairAmount" [(ngModel)]="editForm.repairAmount">
-                    <span nzInputPrefix>$</span>
-                </nz-input-number>
-            </nz-form-control>
-          </nz-form-control>
-        </nz-form-item>
-
-        <nz-form-item>
-          <div class="px-1 w-[160px] flex items-center">Remark</div>
-          <nz-form-control >
-            <textarea nz-input name="remarkRepair" [(ngModel)]="editForm.remarkRepair"></textarea>
-          </nz-form-control>
-        </nz-form-item>
-      </form>
+                type="datetime-local"
+              />
+            </label>
+            <label>Repair Invoice No.
+              <input
+                class="[font:inherit]"
+                [(ngModel)]="editForm.repairInvoiceNo"
+                placeholder="Repair Invoice No"
+              />
+            </label>
+            <label>Repair Amount
+              <div class="relative w-full">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2">
+                  $
+                </span>
+                <input
+                  type="number"
+                  class="left-6 w-full border rounded text-center"
+                  name="repairAmount"
+                  [(ngModel)]="editForm.repairAmount"
+                  step="0.01"
+                  min="0"
+                />
+              </div>
+            </label>
+          </div>
+          <label>Remark
+              <textarea
+                class="[font:inherit]"
+                [(ngModel)]="editForm.remarkRepair"
+                rows="2"
+                placeholder="Additional details..."
+              ></textarea>
+            </label>
+        </div>
+      </section>
     </ng-container>
   </nz-modal>
 </div>
