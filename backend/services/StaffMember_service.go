@@ -138,6 +138,18 @@ func ListStaffMemberWithPage(req *dto.StaffMemberPageDto) (interface{}, error) {
 		"status": 1,
 	}
 
+	if len(req.DeptIds) > 0 {
+		filters["deptId"] = bson.M{"$in": req.DeptIds}
+	}
+
+	if req.Number != "" {
+		filters["staffNumber"] = req.Number
+	}
+
+	if req.Name != "" {
+		filters["staffName"] = bson.M{"$regex": req.Name, "$options": "i"}
+	}
+
 	skip := int64((req.Page - 1) * req.Limit)
 	limit := int64(req.Limit)
 
