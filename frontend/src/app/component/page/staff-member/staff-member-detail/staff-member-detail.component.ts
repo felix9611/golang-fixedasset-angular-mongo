@@ -123,7 +123,7 @@ export class StaffMemberDetailComponent implements OnInit {
     async assetCodeChanged(assetCode: string) {
         if (assetCode !== '') {
             const data = await getApiWithAuth(`/asset/asset-list/code/${assetCode}`)
-            if (data._id) {
+            if (data.id) {
 
                 if (!this.superAdmin) {
                     if (data.deptId !== this.editStaffForm.deptId) {
@@ -263,7 +263,7 @@ export class StaffMemberDetailComponent implements OnInit {
             this.deptTotal = res.length ?? 0
         
             this.deptOptions = this.depts.map((a: any) => ({
-                value: a._id,
+                value: a.id,
                 label: `${a.deptCode}`,
             }));
         
@@ -300,7 +300,7 @@ export class StaffMemberDetailComponent implements OnInit {
             this.placeTotal = res.length ?? 0;
         
             this.placeOptions = this.places.map((a: any) => ({
-                value: a._id,
+                value: a.id,
                 label: `${a.placeCode}`,
             }))
     
@@ -333,11 +333,11 @@ export class StaffMemberDetailComponent implements OnInit {
         try {
             const res = await postApiWithAuth(url, payload);
         
-            this.users = res.lists ?? [];
-            this.userTotal = res.total ?? 0;
+            this.users = res.data.lists ?? [];
+            this.userTotal = res.data.total ?? 0;
         
             this.userOptions = this.users.map((a: any) => ({
-                value: a._id,
+                value: a.id,
                 label: `${a.username}`,
             }))
     
