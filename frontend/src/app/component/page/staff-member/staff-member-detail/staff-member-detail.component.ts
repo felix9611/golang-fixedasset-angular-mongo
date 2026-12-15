@@ -129,12 +129,12 @@ export class StaffMemberDetailComponent implements OnInit {
                     if (data.deptId !== this.editStaffForm.deptId) {
                         this.message.error('Cannot assign for personnel at this department!')
                     } else {
-                        this.sudmitAssetForm.assetId = data._id
+                        this.sudmitAssetForm.assetId = data.id
                         this.sudmitAssetForm.assetName = data.assetName
                         this.sudmitAssetForm.deptId = data.deptId
                     }
                 } else {
-                    this.sudmitAssetForm.assetId = data._id
+                    this.sudmitAssetForm.assetId = data.id
                     this.sudmitAssetForm.assetName = data.assetName
                     this.sudmitAssetForm.deptId = data.deptId
                 }
@@ -161,7 +161,7 @@ export class StaffMemberDetailComponent implements OnInit {
             }
 
             const data = await postApiWithAuth('/asset/assignment/create', finalData)
-            if (data._id) {
+            if (data.InsertedID) {
                 this.message.info('Submit successful!')
                 this.listAssignedAsset()
             } else {
@@ -212,7 +212,7 @@ export class StaffMemberDetailComponent implements OnInit {
         this.sudmitAssetForm.assetCode = data.assetlist.assetCode
         this.sudmitAssetForm.assetName = data.assetlist.assetName
 
-        this.sudmitAssetForm._id = data._id
+        this.sudmitAssetForm.id = data.id
         this.sudmitAssetForm.assetId  = data.assetId
         this.sudmitAssetForm.staffId  = data.staffId
         this.sudmitAssetForm.deptId  = data.deptId
