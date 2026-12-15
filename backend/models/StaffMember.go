@@ -10,7 +10,7 @@ type StaffMembers struct {
 	ID          primitive.ObjectID `bson:"_id,omitempty" json:"_id"`
 	DeptId      primitive.ObjectID `bson:"deptId" json:"deptId"`
 	SysUserId   primitive.ObjectID `bson:"sysUserId" json:"sysUserId"`
-	StaffNumber string             `bson:"staffNumber" json:"staffNumber"  binding:"required"`
+	StaffNumber string             `bson:"staffNumber" json:"staffNumber"`
 	StaffName   string             `bson:"staffName" json:"staffName"`
 	Avatar      string             `bson:"avatar" json:"avatar"`
 	Remark      string             `bson:"remark" json:"remark"`
