@@ -6,11 +6,11 @@ import (
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
-type Assignment struct {
+type Assignments struct {
 	ID           primitive.ObjectID `bson:"_id,omitempty" json:"_id"`
 	DeptId       primitive.ObjectID `bson:"deptId" json:"deptId"`
 	StaffId      primitive.ObjectID `bson:"staffId" json:"staffId"`
-	AssetId      string             `bson:"assetId" json:"assetId"  binding:"required"`
+	AssetId      primitive.ObjectID `bson:"assetId" json:"assetId"  binding:"required"`
 	ExpiryDate   string             `bson:"expiryDate" json:"expiryDate"`
 	ReceiptDate  string             `bson:"receiptDate" json:"receiptDate"`
 	AssignByUser string             `bson:"assignByUser" json:"assignByUser"`
