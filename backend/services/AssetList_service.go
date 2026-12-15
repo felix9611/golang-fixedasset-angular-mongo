@@ -134,7 +134,7 @@ func GetOneAssetItemByAssetCode(assetCode string) (interface{}, error) {
 func CreateAssetItem(assetItem *models.AssetLists) (interface{}, error) {
 	collection := config.GetCollection("asset_lists")
 
-	filter := bson.M{"assetName": assetItem.AssetName}
+	filter := bson.M{"assetName": assetItem.AssetName, "status": 1}
 
 	var existingAsset models.AssetLists
 	err := collection.FindOne(context.Background(), filter).Decode(&existingAsset)
