@@ -3,11 +3,13 @@ package services
 import (
 	"context"
 	"golang-fixedasset-mongo-backend/backend/config"
+	"golang-fixedasset-mongo-backend/backend/dto"
 	"golang-fixedasset-mongo-backend/backend/models"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
 )
 
@@ -99,4 +101,110 @@ func CreateNewStaffNumber() (string, error) {
 	}
 
 	return formatNumber(maxNumber, 6), nil
+}
+
+func GetOneStaffMember(id string) (interface{}, error) {
+	collection := config.GetCollection("staff_mmbers")
+
+	objectID, err := primitive.ObjectIDFromHex(id)
+	if err != nil {
+		return nil, err
+	}
+
+	filter := bson.M{"_id": objectID}
+
+	var staffMembers models.StaffMembers
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	err = collection.FindOne(ctx, filter).Decode(&staffMembers)
+	if err != nil {
+		return nil, err
+	}
+
+	if staffMembers.Status == 0 {
+		return gin.H{"error": "This Asset Type is voided!"}, nil
+	} else {
+		return &staffMembers, nil
+	}
+}
+
+func ListStaffMemberWithPage(req *dto.StaffMemberPageDto) (interface{}, error) {
+	collection := config.GetCollection("staff_mmbers")
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	filters := bson.M{
+		"status": 1,
+	}
+
+	skip := int64((req.Page - 1) * req.Limit)
+	limit := int64(req.Limit)
+
+	pipeline := mongo.Pipeline{
+		{{Key: "$match", Value: filters}}, // filters must be bson.D or bson.M
+		// $lookup department
+		{{
+			Key: "$lookup", Value: bson.D{
+				{Key: "from", Value: "departments"},
+				{Key: "let", Value: bson.D{
+					{Key: "deptIdStr", Value: bson.D{
+						{Key: "$convert", Value: bson.D{
+							{Key: "input", Value: "$deptId"},
+							{Key: "to", Value: "objectId"},
+							{Key: "onError", Value: nil},
+							{Key: "onNull", Value: nil},
+						}},
+					}},
+				}},
+				{Key: "pipeline", Value: mongo.Pipeline{
+					{{Key: "$match", Value: bson.D{
+						{Key: "$expr", Value: bson.D{
+							{Key: "$eq", Value: bson.A{"$_id", "$$deptIdStr"}},
+						}},
+					}}},
+				}},
+				{Key: "as", Value: "department"},
+			},
+		}},
+		{{Key: "$unwind", Value: bson.D{{Key: "path", Value: "$department"}, {Key: "preserveNullAndEmptyArrays", Value: true}}}},
+		// $addFields assetCodeInt
+		{{
+			Key: "$addFields", Value: bson.D{
+				{Key: "staffNumberInt", Value: bson.D{
+					{Key: "$convert", Value: bson.D{
+						{Key: "input", Value: "$staffNumber"},
+						{Key: "to", Value: "int"},
+						{Key: "onError", Value: 0}, // 防止 "" 出錯
+						{Key: "onNull", Value: 0},
+					}},
+				}},
+			},
+		}},
+
+		// sort
+		{{Key: "$sort", Value: bson.D{{Key: "staffNumberInt", Value: 1}}}},
+		// pagination
+
+		{{Key: "$skip", Value: skip}},
+		{{Key: "$limit", Value: limit}},
+	}
+
+	cursor, err := collection.Aggregate(ctx, pipeline)
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close(ctx)
+
+	var results []bson.M
+	if err := cursor.All(ctx, &results); err != nil {
+		return nil, err
+	}
+
+	count, errCount := collection.CountDocuments(ctx, filters)
+	if errCount != nil {
+		return nil, errCount
+	}
+
+	return gin.H{"lists": results, "total": count, "page": req.Page, "limit": req.Limit}, nil
 }
