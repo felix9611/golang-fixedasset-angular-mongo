@@ -4,7 +4,6 @@ import (
 	"context"
 	"golang-fixedasset-mongo-backend/backend/config"
 	"golang-fixedasset-mongo-backend/backend/models"
-	"golang-fixedasset-mongo-backend/backend/services"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -13,7 +12,7 @@ import (
 func CreateAssignment(assignment *models.Assignments, username string) (interface{}, error) {
 	collection := config.GetCollection("assignments")
 
-	checkStaff, err := services.GetOneStaffMember(assignment.StaffId)
+	checkStaff, err := GetOneStaffMember(assignment.StaffId.Hex())
 	if err != nil {
 		return nil, err
 	}
@@ -24,10 +23,10 @@ func CreateAssignment(assignment *models.Assignments, username string) (interfac
 	}
 
 	if checkStaff != nil {
-		checkDept := services.GetOneDepartment(assignment.DeptId)
-		checkAsset := services.GetOneAssetItemByID(assignment.AssetId)
+		checkDept, deptErr := GetOneDepartment(assignment.DeptId.Hex())
+		checkAsset, assetErr := GetOneAssetItemByID(assignment.AssetId.Hex())
 
-		if checkDept == nil || checkAsset == nil {
+		if deptErr != nil || assetErr != nil || checkDept == nil || checkAsset == nil {
 			CreateActionRecord("Assignment Create", "POST", "Assignment", assignment, "Failed")
 			return gin.H{"message": "Not found department or asset data!"}, nil
 		}
