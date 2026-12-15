@@ -85,10 +85,34 @@ func ListStaffMembers(c *gin.Context) {
 	}
 }
 
+func GetOneStaffMembers(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
+	if !user.SuperAdmin {
+		c.JSON(403, gin.H{
+			"error": "Access denied",
+		})
+	} else {
+		id := c.Param("id")
+		result, err := services.GetOneStaffMember(id)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusOK, result)
+	}
+}
+
 func RegisterStaffMemberRoutes(rg *gin.RouterGroup, handle *jwt.GinJWTMiddleware) {
-	staffMemberGroup := rg.Group("/base/staff-member", handle.MiddlewareFunc())
+	StaffMemberGroup := rg.Group("/base/staff-member", handle.MiddlewareFunc())
 	{
-		staffMemberGroup.POST("/create", CreateStaffMember)
-		staffMemberGroup.POST("/list", ListStaffMembers)
+		StaffMemberGroup.POST("/create", CreateStaffMember)
+		StaffMemberGroup.POST("/list", ListStaffMembers)
+		StaffMemberGroup.GET("/one/:id", GetOneStaffMembers)
 	}
 }
