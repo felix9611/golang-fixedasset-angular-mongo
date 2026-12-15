@@ -72,6 +72,7 @@ func main() {
 	controllers.RegisterWriteOffsRoutes(api, authServiceMiddleware)
 	controllers.RegisterTaskBoardsRoutes(api, authServiceMiddleware)
 	controllers.RegisterBlacklistRoutes(api, authServiceMiddleware)
+	controllers.RegisterStaffMemberRoutes(api, authServiceMiddleware)
 
 	router.Run(":6500")
 }
