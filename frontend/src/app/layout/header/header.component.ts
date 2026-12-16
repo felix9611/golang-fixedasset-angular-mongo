@@ -1,7 +1,6 @@
 import { Component, HostListener, OnInit } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { RouterLink, RouterModule } from '@angular/router'
-
 import { MatIconModule } from '@angular/material/icon'
 import { MatButtonModule } from '@angular/material/button'
 import { UserStoreService } from '../../../state/user.service'
@@ -38,10 +37,14 @@ export class HeaderComponent implements OnInit{
         username: '',
         accessToken: '',
         avatarBase64: '',
-        deptIds: [],
         roles: [],
         roleLists: [],
-        email: '', 
+        email: '',
+        loginRecords: [],
+        placeIds: [],
+        locations: [],
+        deptIds: [],
+        department: [],
     }
 
     ngOnInit() {

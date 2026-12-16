@@ -21,7 +21,7 @@ import { MatIconModule } from '@angular/material/icon'
 import { UserStoreService } from '../../../../../state/user.service'
 import { findMenuItem } from '../../../tool-function'
 import { Subscription } from 'rxjs'
-import { FilterListApiSmall, ListOption } from '../../../components/filter-list-small/filter-list.component'
+import { FilterListApi, ListOption } from '../../../components/filter-list/filter-list.component'
 
 @Component({
     standalone: true,
@@ -40,7 +40,7 @@ import { FilterListApiSmall, ListOption } from '../../../components/filter-list-
         NzDatePickerModule,
         MatIconModule, 
         MatButtonModule,
-        FilterListApiSmall
+        FilterListApi
     ],
     templateUrl: './stock-take-form.component.html',
     styleUrl: './stock-take-form.component.css',
@@ -130,6 +130,7 @@ export class StockTakeFormComponent implements OnInit {
             this.message.error(res.error)
         } else {
             this.editForm = res
+            this.editForm.createdTime = res.createdTime.split(' ')[0]
         }
     }
 

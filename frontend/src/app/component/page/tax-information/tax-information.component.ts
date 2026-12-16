@@ -159,22 +159,6 @@ export class TaxInformationComponent {
             this.message.success('Save successful!')
             this.closeDialog()
             this.loadTaxInfoLists()
-
-            this.editForm = {
-                _id: '',
-                nationCode: '',
-                nationName: '',
-                countryCode: '',
-                countryName: '',
-                taxType: '',
-                taxCode: '',
-                taxName: '',
-                taxRate: 0,
-                importRate: 0,
-                remark:  ''
-            }
-
-            this.okText = 'Create'
         }
     }
 
@@ -202,6 +186,8 @@ export class TaxInformationComponent {
             importRate: 0,
             remark:  ''
         }
+        
+        this.okText = 'Create'
         this.editFormDialog = false
     }
 

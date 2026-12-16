@@ -14,26 +14,6 @@ import (
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
-var InvalidApiAddress = map[netip.Addr]struct{}{
-	netip.MustParseAddr("0.0.0.0"):   {},
-	netip.MustParseAddr("127.0.0.1"): {},
-	netip.MustParseAddr("1.1.1.1"):   {},
-	netip.MustParseAddr("1.2.3.4"):   {},
-	netip.MustParseAddr("::1"):       {},
-	netip.MustParseAddr("::"):        {},
-}
-
-func IsInvalidIP(ipStr string) bool {
-	addr, err := netip.ParseAddr(ipStr)
-	if err != nil {
-		return true
-	}
-	addr = addr.Unmap()
-
-	_, exists := InvalidApiAddress[addr]
-	return exists
-}
-
 type AuthUser struct {
 	Username   string               `json:"username"`
 	RoleIds    []primitive.ObjectID `json:"roleIds"`
@@ -106,9 +86,23 @@ func LoginAuthenticator() func(c *gin.Context) (interface{}, error) {
 
 		addr = addr.Unmap()
 
-		_, invalid := InvalidApiAddress[addr]
+		blockedIpAddress := false
 
-		if invalid ||
+		count, countError := services.BlacklistLength()
+		if countError != nil {
+			return nil, errors.New("Counting Error!")
+		}
+
+		if count > 0 {
+			blockedIpAddress, err = services.IsBlocked(addr.String())
+			if err != nil {
+				return nil, errors.New("invalid IP address")
+			}
+		}
+
+		//_, invalid := InvalidApiAddress[addr]
+
+		if blockedIpAddress ||
 			addr.IsUnspecified() ||
 			addr.IsLoopback() ||
 			addr.IsMulticast() ||

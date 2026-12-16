@@ -1,68 +1,72 @@
 <div class="bg-white px-[2rem]">
-    <div class="p-1  lg:p-6" *ngIf="userRightInside.read">
-        <div class="flex gap-2 py-5">
-            <div class="w-[150px]">
-                <input class="h-full" nz-input type="text" name="assetCode" placeholder="Input Asset Code" [(ngModel)]="searchForm.assetCode" />
+    @if (userRightInside.read) {
+        <div class="p-1  lg:p-6">
+            <div class="grid lg:grid-cols-8 gap-2 py-5">
+                <div>
+                    <input class="h-full" nz-input type="text" name="assetCode" placeholder="Input Asset Code" [(ngModel)]="searchForm.assetCode" />
+                </div>
+                <div class="lg:col-span-3">
+                    <nz-range-picker
+                        class="h-full w-full"
+                        name="dateRange" 
+                        [nzShowTime]="{ nzFormat: 'HH:mm' }"
+                        nzFormat="yyyy-MM-dd HH:mm:ss"
+                        [(ngModel)]="searchForm.dateRange"
+                    ></nz-range-picker>
+                </div>
+                <div (click)="loadWriteOffLists()" class="border-1 border-[#54A4FF] hover:bg-[#2E7FDB] text-center px-1 py-2 rounded-lg">
+                    Search
+                </div>
+                <div class="bg-[#ffac69] hover:bg-[#f0944a] text-white text-center px-1 py-2 rounded-lg">
+                    <app-download-excel-data 
+                        [dataFieldList]="dbFieldList"
+                        buttonLabel="Download Excel Data"
+                        excelFileName="Inventory_data.xlsx"
+                        [excelFieldList]="excelFieldList"
+                        downloadDataApiPath="/sys/inv-record/filter/list"
+                        dataMode="post"
+                        [filterSet]="searchForm"
+                    />
+                </div>
             </div>
-            <div>
-                <nz-range-picker
-                    class="h-full"
-                    name="dateRange" 
-                    [nzShowTime]="{ nzFormat: 'HH:mm' }"
-                    nzFormat="yyyy-MM-dd HH:mm:ss"
-                    [(ngModel)]="searchForm.dateRange"
-                ></nz-range-picker>
-            </div>
-            <div (click)="loadWriteOffLists()" class="w-[100px]  border-1 border-[#54A4FF] hover:bg-[#2E7FDB] text-center px-1 py-2 rounded-lg">
-                Search
-            </div>
-            <div class="w-[150px] bg-[#ffac69] hover:bg-[#f0944a] text-white text-center px-1 py-2 rounded-lg">
-                <app-download-excel-data 
-                    [dataFieldList]="dbFieldList"
-                    buttonLabel="Download Excel Data"
-                    excelFileName="INVENTORY_RECORD_data.xlsx"
-                    [excelFieldList]="excelFieldList"
-                    downloadDataApiPath="/sys/inv-record/filter/list"
-                    dataMode="post"
-                    [filterSet]="searchForm"
-                />
+            <div class="py-2 overflow-auto">
+                <nz-table
+                        [nzData]="dataLists"
+                        #dataTable
+                        nzFrontPagination="false"
+                    >
+                        <thead>
+                            <tr>
+                                <th>Asset Code</th>
+                                <th>Asset Name</th>
+                                <th>Place Code From</th>
+                                <th>Place Name From</th>
+                                <th>Place Code From</th>
+                                <th>Place Name To</th>
+                                <th>Created At</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr *ngFor="let data of dataTable.data">
+                                <td>{{data.assetCode}}</td>
+                                <td>{{data.assetlist.assetName}}</td>
+                                <td>{{data.placeFromData && data.placeFromData.placeCode}}</td>
+                                <td>{{data.placeFromData && data.placeFromData.placeName}}</td>
+                                <td>{{data.placeToData && data.placeToData.placeCode}}</td>
+                                <td>{{data.placeToData && data.placeToData.placeName}}</td>
+                                <td>{{  dateFormat(data.createdAt)  }}</td>
+                            </tr>
+                        </tbody>
+                </nz-table>
+                <nz-pagination 
+                    [nzPageIndex]="searchForm.page" 
+                    [nzTotal]="totals" 
+                    nzShowSizeChanger 
+                    [nzPageSize]="searchForm.limit"
+                    (nzPageIndexChange)="searchForm.page = $event;loadWriteOffLists()"
+                    (nzPageSizeChange)="searchForm.limit = $event; loadWriteOffLists()"
+                ></nz-pagination>
             </div>
         </div>
-        <nz-table
-                [nzData]="dataLists"
-                #dataTable
-                nzFrontPagination="false"
-            >
-                <thead>
-                    <tr>
-                        <th>Asset Code</th>
-                        <th>Asset Name</th>
-                        <th>Place Code From</th>
-                        <th>Place Name From</th>
-                        <th>Place Code From</th>
-                        <th>Place Name To</th>
-                        <th>Created At</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr *ngFor="let data of dataTable.data">
-                        <td>{{data.assetCode}}</td>
-                        <td>{{data.assetlist.assetName}}</td>
-                        <td>{{data.placeFromData && data.placeFromData.placeCode}}</td>
-                        <td>{{data.placeFromData && data.placeFromData.placeName}}</td>
-                        <td>{{data.placeToData && data.placeToData.placeCode}}</td>
-                        <td>{{data.placeToData && data.placeToData.placeName}}</td>
-                        <td>{{  dateFormat(data.createdAt)  }}</td>
-                    </tr>
-                </tbody>
-        </nz-table>
-        <nz-pagination 
-            [nzPageIndex]="searchForm.page" 
-            [nzTotal]="totals" 
-            nzShowSizeChanger 
-            [nzPageSize]="searchForm.limit"
-            (nzPageIndexChange)="searchForm.page = $event;loadWriteOffLists()"
-            (nzPageSizeChange)="searchForm.limit = $event; loadWriteOffLists()"
-        ></nz-pagination>
-    </div>
+    }
 </div>

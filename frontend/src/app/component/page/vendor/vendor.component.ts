@@ -135,21 +135,6 @@ export class VendorComponent {
             this.message.success('Save successful!')
             this.closeDialog()
             this.loadVendorLists()
-
-            this.editForm = {
-                id: '',
-                vendorCode: '',
-                vendorName: '',
-                vendorOtherName: '',
-                type: '',
-                email: '',
-                phone: '',
-                fax: '',
-                address: '',
-                contactPerson: '',
-                remark: '',
-            }
-            this.okText = 'Create'
         }
     }
 
@@ -173,6 +158,20 @@ export class VendorComponent {
     }
 
     closeRemoveDialog() {
+        this.editForm = {
+            id: '',
+            vendorCode: '',
+            vendorName: '',
+            vendorOtherName: '',
+            type: '',
+            email: '',
+            phone: '',
+            fax: '',
+            address: '',
+            contactPerson: '',
+            remark: '',
+        }
+        this.okText = 'Create'
         this.removeDialog = false
     }
 

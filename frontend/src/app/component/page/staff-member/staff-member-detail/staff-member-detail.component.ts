@@ -123,18 +123,18 @@ export class StaffMemberDetailComponent implements OnInit {
     async assetCodeChanged(assetCode: string) {
         if (assetCode !== '') {
             const data = await getApiWithAuth(`/asset/asset-list/code/${assetCode}`)
-            if (data._id) {
+            if (data.id) {
 
                 if (!this.superAdmin) {
                     if (data.deptId !== this.editStaffForm.deptId) {
                         this.message.error('Cannot assign for personnel at this department!')
                     } else {
-                        this.sudmitAssetForm.assetId = data._id
+                        this.sudmitAssetForm.assetId = data.id
                         this.sudmitAssetForm.assetName = data.assetName
                         this.sudmitAssetForm.deptId = data.deptId
                     }
                 } else {
-                    this.sudmitAssetForm.assetId = data._id
+                    this.sudmitAssetForm.assetId = data.id
                     this.sudmitAssetForm.assetName = data.assetName
                     this.sudmitAssetForm.deptId = data.deptId
                 }
@@ -143,7 +143,7 @@ export class StaffMemberDetailComponent implements OnInit {
     }
 
     async submitAssetAssign() {
-        if (this.sudmitAssetForm._id) {
+        if (this.sudmitAssetForm.id) {
            const data = await postApiWithAuth('/asset/assignment/update', this.sudmitAssetForm)
            if (data.error) {
                 this.message.error(data.error)
@@ -161,7 +161,7 @@ export class StaffMemberDetailComponent implements OnInit {
             }
 
             const data = await postApiWithAuth('/asset/assignment/create', finalData)
-            if (data._id) {
+            if (data.InsertedID) {
                 this.message.info('Submit successful!')
                 this.listAssignedAsset()
             } else {
@@ -212,7 +212,7 @@ export class StaffMemberDetailComponent implements OnInit {
         this.sudmitAssetForm.assetCode = data.assetlist.assetCode
         this.sudmitAssetForm.assetName = data.assetlist.assetName
 
-        this.sudmitAssetForm._id = data._id
+        this.sudmitAssetForm.id = data._id
         this.sudmitAssetForm.assetId  = data.assetId
         this.sudmitAssetForm.staffId  = data.staffId
         this.sudmitAssetForm.deptId  = data.deptId
@@ -263,7 +263,7 @@ export class StaffMemberDetailComponent implements OnInit {
             this.deptTotal = res.length ?? 0
         
             this.deptOptions = this.depts.map((a: any) => ({
-                value: a._id,
+                value: a.id,
                 label: `${a.deptCode}`,
             }));
         
@@ -300,7 +300,7 @@ export class StaffMemberDetailComponent implements OnInit {
             this.placeTotal = res.length ?? 0;
         
             this.placeOptions = this.places.map((a: any) => ({
-                value: a._id,
+                value: a.id,
                 label: `${a.placeCode}`,
             }))
     
@@ -333,11 +333,11 @@ export class StaffMemberDetailComponent implements OnInit {
         try {
             const res = await postApiWithAuth(url, payload);
         
-            this.users = res.lists ?? [];
-            this.userTotal = res.total ?? 0;
+            this.users = res.data.lists ?? [];
+            this.userTotal = res.data.total ?? 0;
         
             this.userOptions = this.users.map((a: any) => ({
-                value: a._id,
+                value: a.id,
                 label: `${a.username}`,
             }))
     

@@ -22,6 +22,7 @@ import { DownloadExcelTemplateComponent } from '../../components/download-templa
 import { UploadDialogComponent } from '../../components/upload-dialog-component/upload-dialog-component.component'
 import { DownloadExcelDataComponent } from '../../components/download-excel-component/download-excel-data-component.component'
 import { FilterListApiSmall, ListOption } from '../../components/filter-list-small/filter-list.component'
+import { FilterListApi } from '../../components/filter-list/filter-list.component'
 
 @Component({
     // selector: 'app-footer',
@@ -41,7 +42,8 @@ import { FilterListApiSmall, ListOption } from '../../components/filter-list-sma
         DownloadExcelTemplateComponent,
         UploadDialogComponent,
         DownloadExcelDataComponent,
-        FilterListApiSmall
+        FilterListApiSmall,
+        FilterListApi
     ],
     templateUrl: './budget.component.html',
     styleUrl: './budget.component.css',
@@ -151,23 +153,6 @@ export class BudgetComponent {
             this.message.success('Save successful!')
             this.closeDialog()
             this.loadBudgetLists()
-
-            this.editForm = {
-                id: '',
-                deptId: '',
-                placeId: '',
-                budgetNo: '',
-                budgetName: '',
-                year: '',
-                month: '',
-                budgetAmount: 0,
-                budgetFrom: '',
-                budgetTo: '',
-                budgetStatus: '',
-                remark: '',
-            }
-
-            this.okText = 'Create'
         }
     }
 
@@ -182,6 +167,22 @@ export class BudgetComponent {
     }
 
     closeDialog() {
+        this.editForm = {
+            id: '',
+            deptId: '',
+            placeId: '',
+            budgetNo: '',
+            budgetName: '',
+            year: '',
+            month: '',
+            budgetAmount: 0,
+            budgetFrom: '',
+            budgetTo: '',
+            budgetStatus: '',
+            remark: '',
+        }
+
+        this.okText = 'Create'
         this.editFormDialog = false
     }
 
@@ -196,7 +197,6 @@ export class BudgetComponent {
 
     async handleRemove() {
         const url = `/base/budget/void/${this.handleRemoveId}`
-
         const res: any = await deleteApiWithAuth(url)
 
         if (res.error) {
@@ -212,6 +212,10 @@ export class BudgetComponent {
         return data ? moment(data).format('DD-MM-YYYY HH:mm') : null
     }
 
+    dateFieldFormat(data: string) {
+        return data ? moment(data).format(`yyyy-MM-DDTHH:mm:ss`) : null
+    }
+
     async getOneData(id: string) {
         const res = await getApiWithAuth(`/base/budget/one/${id}`)
         if (res.error) {
@@ -219,6 +223,8 @@ export class BudgetComponent {
         } else if (!res.error) {
             this.editForm = res
             this.okText = 'Update'
+            this.editForm.budgetFrom = this.dateFieldFormat(res.budgetFrom) || ''
+            this.editForm.budgetTo = this.dateFieldFormat(res.budgetTo) || ''
             this.showDialog()
         }
     }

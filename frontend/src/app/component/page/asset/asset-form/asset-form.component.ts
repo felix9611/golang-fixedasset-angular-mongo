@@ -25,8 +25,7 @@ import { uploadImgToBase64 } from '../../../../../tool/imageUpload'
 import { FileViewComponent } from '../../../components/file-view-dialog/file-view-dialog.component'
 import { findMenuItem } from '../../../tool-function'
 import { UserStoreService } from '../../../../../state/user.service'
-import { FilterListApiSmall, ListOption } from '../../../components/filter-list-small/filter-list.component'
-// import { UploadComponentComponent } from '../../../components/upload-component/upload-component.component'
+import { FilterListApi, ListOption } from '../../../components/filter-list/filter-list.component'
 
 @Component({
     // selector: 'app-footer',
@@ -51,7 +50,7 @@ import { FilterListApiSmall, ListOption } from '../../../components/filter-list-
         NzIconModule,
         NzModalModule,
         FileViewComponent,
-        FilterListApiSmall,
+        FilterListApi,
     ],
     templateUrl: './asset-form.component.html',
     styleUrl: './asset-form.component.css',
@@ -201,15 +200,24 @@ export class AssetFormComponent implements OnInit {
         })
     }
 
+    dateFieldFormat(data: string) {
+        return data ? moment(data).format(`yyyy-MM-DDTHH:mm:ss`) : null
+    }
+
     async getOne() {
-        const res = await getApiWithAuth(`/asset/asset-list/one/${ this.theId}`)
-        if (res.error) {
-            this.message.error(res.error)
-        } else if (!res.error) {
-            this.editForm = res
+        const result = await getApiWithAuth(`/asset/asset-list/one/${ this.theId}`)
+        if (result.error) {
+            this.message.error(result.error)
+        } else if (!result.error) {
+            this.editForm = result
             this.editForm.assetListFiles = await getApiWithAuth(`/asset/asset-list/load-file/${this.theId}`)
+
+            this.editForm.purchaseDate = this.dateFieldFormat(result.purchaseDate) || ''
+            this.editForm.invoiceDate = this.dateFieldFormat(result.invoiceDate) || ''
+            this.editForm.voucherUsedDate = this.dateFieldFormat(result.voucherUsedDate) || ''
+            this.editForm.maintenancePeriodStart = this.dateFieldFormat(result.maintenancePeriodStart) || ''
+            this.editForm.maintenancePeriodEnd = this.dateFieldFormat(result.maintenancePeriodEnd) || ''
         }
-        
     }
     
     taxInfoOnChanges(event: Event) {

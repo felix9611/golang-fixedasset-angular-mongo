@@ -209,7 +209,7 @@ export class StaffMemberListComponent implements OnInit {
             this.deptTotal = res.length ?? 0
         
             this.deptOptions = this.depts.map((a: any) => ({
-                value: a._id,
+                value: a.id,
                 label: `${a.deptCode}`,
             }));
         
@@ -246,7 +246,7 @@ export class StaffMemberListComponent implements OnInit {
             this.placeTotal = res.length ?? 0;
         
             this.placeOptions = this.places.map((a: any) => ({
-                value: a._id,
+                value: a.id,
                 label: `${a.placeCode}`,
             }))
     
@@ -279,11 +279,11 @@ export class StaffMemberListComponent implements OnInit {
         try {
             const res = await postApiWithAuth(url, payload);
         
-            this.users = res.lists ?? [];
-            this.userTotal = res.total ?? 0;
+            this.users = res.data.lists ?? [];
+            this.userTotal = res.data.total ?? 0;
         
             this.userOptions = this.users.map((a: any) => ({
-                value: a._id,
+                value: a.id,
                 label: `${a.username}`,
             }))
     

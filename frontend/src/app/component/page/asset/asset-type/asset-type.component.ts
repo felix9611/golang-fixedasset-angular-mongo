@@ -118,15 +118,6 @@ export class AssetTypeComponent {
             this.message.success('Save successful!')
             this.closeDialog()
             this.loadAssetTypeLists()
-
-            this.editForm = {
-                id: '',
-                typeCode: '',
-                typeName: '',
-                remark: ''
-            }
-
-            this.okText = 'Create'
         }
     }
 
@@ -141,6 +132,14 @@ export class AssetTypeComponent {
     }
 
     closeDialog() {
+        this.editForm = {
+            id: '',
+            typeCode: '',
+            typeName: '',
+            remark: ''
+        }
+
+        this.okText = 'Create'
         this.editFormDialog = false
     }
 

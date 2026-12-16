@@ -67,8 +67,6 @@ export class LocationComponent {
             this.rightSubscription.unsubscribe()
        }
     }
-    
-    
 
     userRightInside: any = {
         read: true,
@@ -106,7 +104,6 @@ export class LocationComponent {
         const url = this.editForm._id === '' ? '/base/location/create' : `/base/location/update`
 
         const res = await postApiWithAuth(url, {
-            
             ...this.editForm,
             ...this.editForm._id ? { _id: this.editForm._id} : {},
         })
@@ -117,15 +114,6 @@ export class LocationComponent {
             this.message.success('Save successful!')
             this.closeDialog()
             this.loadLocationLists()
-
-            this.editForm = {
-                _id: '',
-                placeCode: '',
-                placeName: '',
-                remark: ''
-            }
-
-            this.okText = 'Create'
         }
     }
 
@@ -140,6 +128,14 @@ export class LocationComponent {
     }
 
     closeDialog() {
+        this.editForm = {
+            _id: '',
+            placeCode: '',
+            placeName: '',
+            remark: ''
+        }
+
+        this.okText = 'Create'
         this.editFormDialog = false
     }
 
