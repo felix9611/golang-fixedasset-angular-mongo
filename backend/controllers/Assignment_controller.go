@@ -40,6 +40,35 @@ func CreateAssignmentRecord(c *gin.Context) {
 	}
 }
 
+func UpdateAssignmentRecord(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
+	if !user.SuperAdmin || !user.Manager {
+		c.JSON(403, gin.H{
+			"error": "Access denied",
+		})
+	} else {
+		var assignmentsDto models.Assignments
+		if err := c.ShouldBindJSON(&assignmentsDto); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+
+		result, err := services.UpdateAssignment(&assignmentsDto)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+
+		c.JSON(http.StatusOK, result)
+	}
+}
+
 func ListAssignedAsset(c *gin.Context) {
 	value, _ := c.Get(identityKey)
 	user, ok := value.(*auth.AuthUser)
@@ -78,6 +107,7 @@ func RegisterAssignmentRoutes(rg *gin.RouterGroup, handle *jwt.GinJWTMiddleware)
 	AssignmentGroup := rg.Group("/asset/assignment", handle.MiddlewareFunc())
 	{
 		AssignmentGroup.POST("/create", CreateAssignmentRecord)
+		AssignmentGroup.POST("/update", UpdateAssignmentRecord)
 		AssignmentGroup.POST("/list/:id", ListAssignedAsset)
 	}
 }

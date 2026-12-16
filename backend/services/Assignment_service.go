@@ -55,6 +55,49 @@ func CreateAssignment(assignment *models.Assignments, username string) (interfac
 	}
 }
 
+func UpdateAssignment(assignment *models.Assignments) (interface{}, error) {
+	collection := config.GetCollection("assignments")
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	checkStaff, err := GetOneStaffMember(assignment.StaffId.Hex())
+	if err != nil {
+		return nil, err
+	}
+
+	if assignment.DeptId.IsZero() || assignment.AssetId.IsZero() {
+		CreateActionRecord("Assignment Update", "POST", "Assignment", assignment, "Failed")
+		return gin.H{"message": "Department and asset are required!"}, nil
+	}
+
+	if checkStaff != nil {
+		checkDept, deptErr := GetOneDepartment(assignment.DeptId.Hex())
+		checkAsset, assetErr := GetOneAssetItemByID(assignment.AssetId.Hex())
+
+		if deptErr != nil || assetErr != nil || checkDept == nil || checkAsset == nil {
+			CreateActionRecord("Assignment Update", "POST", "Assignment", assignment, "Failed")
+			return gin.H{"message": "Not found department or asset data!"}, nil
+		}
+
+		filter := bson.M{"_id": assignment.ID}
+
+		assignment.UpdatedAt = time.Now()
+
+		result, errUpdate := collection.UpdateOne(ctx, filter, bson.M{"$set": assignment})
+		if errUpdate != nil {
+			return gin.H{"error": "Failed to Update asset"}, errUpdate
+		}
+
+		CreateActionRecord("Assignment Update", "POST", "Assignment", assignment, "Success")
+
+		return result, nil
+
+	} else {
+		CreateActionRecord("Assignment Update", "POST", "Assignment", assignment, "Failed")
+		return gin.H{"message": "Cannot without user!"}, nil
+	}
+}
+
 func ListAssignedAsset(req dto.AssignedAssetReqDto, staffId string) (interface{}, error) {
 	collection := config.GetCollection("assignments")
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

@@ -143,7 +143,7 @@ export class StaffMemberDetailComponent implements OnInit {
     }
 
     async submitAssetAssign() {
-        if (this.sudmitAssetForm._id) {
+        if (this.sudmitAssetForm.id) {
            const data = await postApiWithAuth('/asset/assignment/update', this.sudmitAssetForm)
            if (data.error) {
                 this.message.error(data.error)
@@ -212,7 +212,7 @@ export class StaffMemberDetailComponent implements OnInit {
         this.sudmitAssetForm.assetCode = data.assetlist.assetCode
         this.sudmitAssetForm.assetName = data.assetlist.assetName
 
-        this.sudmitAssetForm.id = data.id
+        this.sudmitAssetForm.id = data._id
         this.sudmitAssetForm.assetId  = data.assetId
         this.sudmitAssetForm.staffId  = data.staffId
         this.sudmitAssetForm.deptId  = data.deptId
