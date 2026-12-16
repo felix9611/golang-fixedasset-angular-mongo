@@ -178,7 +178,7 @@ func VoidStaffMemberById(id string) (interface{}, error) {
 
 	filter := bson.M{"_id": objectID}
 
-	var assignment models.Assignments
+	var assignment models.StaffMembers
 
 	err = collection.FindOne(ctx, filter).Decode(&assignment)
 
@@ -187,7 +187,6 @@ func VoidStaffMemberById(id string) (interface{}, error) {
 	}
 
 	if assignment.Status == 1 {
-
 		assignment.Status = 0
 		assignment.UpdatedAt = time.Now()
 
@@ -199,12 +198,16 @@ func VoidStaffMemberById(id string) (interface{}, error) {
 			return nil, err
 		}
 
-		CreateActionRecord("Staff Member Void", "DELETE", "Staff Member", assignment, "Success")
-
-		return result, nil
+		if result.MatchedCount == 1 {
+			CreateActionRecord("Staff Member Void", "DELETE", "Staff Member", assignment, "Success")
+			return gin.H{"message": "Staff Member voided!", "void": true}, nil
+		} else {
+			CreateActionRecord("Staff Member Void", "DELETE", "Staff Member", assignment, "Failed")
+			return gin.H{"message": "Fail to void staff member, please try again!", "void": true}, nil
+		}
 	} else {
 		CreateActionRecord("Staff Member Void", "DELETE", "Staff Member", assignment, "Failed")
-		return gin.H{"error": "Staff Member is voided"}, nil
+		return gin.H{"message": "Staff Member is voided", "void": false}, nil
 	}
 }
 

@@ -27,7 +27,7 @@ func CreateStaffMember(c *gin.Context) {
 		return
 	}
 
-	if !user.SuperAdmin {
+	if !user.SuperAdmin || !user.Manager {
 		c.JSON(403, gin.H{
 			"error": "Access denied",
 		})
@@ -64,7 +64,7 @@ func ListStaffMembers(c *gin.Context) {
 		return
 	}
 
-	if !user.SuperAdmin {
+	if !user.SuperAdmin || !user.Manager {
 		c.JSON(403, gin.H{
 			"error": "Access denied",
 		})
@@ -93,7 +93,7 @@ func GetOneStaffMembers(c *gin.Context) {
 		return
 	}
 
-	if !user.SuperAdmin {
+	if !user.SuperAdmin || !user.Manager {
 		c.JSON(403, gin.H{
 			"error": "Access denied",
 		})
@@ -116,7 +116,7 @@ func UpdateStaffMemberById(c *gin.Context) {
 		return
 	}
 
-	if !user.SuperAdmin {
+	if !user.SuperAdmin || !user.Manager {
 		c.JSON(403, gin.H{
 			"error": "Access denied",
 		})
@@ -137,6 +137,29 @@ func UpdateStaffMemberById(c *gin.Context) {
 	}
 }
 
+func VoidStaffMemberById(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
+	if !user.SuperAdmin || !user.Manager {
+		c.JSON(403, gin.H{
+			"error": "Access denied",
+		})
+	} else {
+		id := c.Param("id")
+		result, err := services.VoidStaffMemberById(id)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to deactivate role"})
+			return
+		}
+		c.JSON(http.StatusOK, result)
+	}
+}
+
 func RegisterStaffMemberRoutes(rg *gin.RouterGroup, handle *jwt.GinJWTMiddleware) {
 	StaffMemberGroup := rg.Group("/base/staff-member", handle.MiddlewareFunc())
 	{
@@ -144,5 +167,6 @@ func RegisterStaffMemberRoutes(rg *gin.RouterGroup, handle *jwt.GinJWTMiddleware
 		StaffMemberGroup.POST("/update", UpdateStaffMemberById)
 		StaffMemberGroup.POST("/list", ListStaffMembers)
 		StaffMemberGroup.GET("/one/:id", GetOneStaffMembers)
+		StaffMemberGroup.DELETE("/remove/:id", VoidStaffMemberById)
 	}
 }
