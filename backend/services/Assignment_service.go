@@ -98,6 +98,41 @@ func UpdateAssignment(assignment *models.Assignments) (interface{}, error) {
 	}
 }
 
+func VoidOneAssignedAsset(id string) (interface{}, error) {
+	collection := config.GetCollection("assignments")
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	objectID, err := primitive.ObjectIDFromHex(id)
+	if err != nil {
+		return nil, err
+	}
+
+	filter := bson.M{"_id": objectID}
+
+	var assignment models.Assignments
+
+	err = collection.FindOne(ctx, filter).Decode(&assignment)
+	if err != nil {
+		return nil, err
+	}
+
+	if assignment.Status == 0 {
+		CreateActionRecord("Assignment Void", "DELETE", "Assignment", assignment, "Failed")
+		return gin.H{"error": "This Asset Type is inactive", "void": false}, err
+	} else {
+		assignment.Status = 0
+		assignment.UpdatedAt = time.Now()
+
+		_, err := collection.UpdateOne(ctx, filter, bson.M{"$set": assignment})
+		if err != nil {
+			return gin.H{"error": "Void failed", "void": false}, err
+		}
+		CreateActionRecord("Assignment Void", "DELETE", "Assignment", assignment, "Success")
+		return gin.H{"message": "Void success", "void": true}, nil
+	}
+}
+
 func ListAssignedAsset(req dto.AssignedAssetReqDto, staffId string) (interface{}, error) {
 	collection := config.GetCollection("assignments")
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

@@ -103,11 +103,35 @@ func ListAssignedAsset(c *gin.Context) {
 	}
 }
 
+func VoidAssignedAsset(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
+	if !user.SuperAdmin || !user.Manager {
+		c.JSON(403, gin.H{
+			"error": "Access denied",
+		})
+	} else {
+		id := c.Param("id")
+		result, err := services.VoidOneAssignedAsset(id)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to void department"})
+			return
+		}
+		c.JSON(http.StatusOK, result)
+	}
+}
+
 func RegisterAssignmentRoutes(rg *gin.RouterGroup, handle *jwt.GinJWTMiddleware) {
 	AssignmentGroup := rg.Group("/asset/assignment", handle.MiddlewareFunc())
 	{
 		AssignmentGroup.POST("/create", CreateAssignmentRecord)
 		AssignmentGroup.POST("/update", UpdateAssignmentRecord)
 		AssignmentGroup.POST("/list/:id", ListAssignedAsset)
+		AssignmentGroup.DELETE("/remove/:id", VoidAssignedAsset)
 	}
 }
