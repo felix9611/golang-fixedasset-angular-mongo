@@ -15,7 +15,7 @@ import (
 
 func CreateStaffMember(staffMember models.StaffMembers) (interface{}, error) {
 	filter := bson.M{"status": 1, "staffName": staffMember.StaffName}
-	collection := config.GetCollection("staff_mmbers")
+	collection := config.GetCollection("staff_members")
 
 	var existingStaff models.StaffMembers
 	err := collection.FindOne(context.Background(), filter).Decode(&existingStaff)
@@ -51,7 +51,7 @@ func CreateStaffMember(staffMember models.StaffMembers) (interface{}, error) {
 }
 
 func CreateNewStaffNumber() (string, error) {
-	collection := config.GetCollection("staff_mmbers")
+	collection := config.GetCollection("staff_members")
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
@@ -104,7 +104,7 @@ func CreateNewStaffNumber() (string, error) {
 }
 
 func GetOneStaffMember(id string) (interface{}, error) {
-	collection := config.GetCollection("staff_mmbers")
+	collection := config.GetCollection("staff_members")
 
 	objectID, err := primitive.ObjectIDFromHex(id)
 	if err != nil {
@@ -129,8 +129,87 @@ func GetOneStaffMember(id string) (interface{}, error) {
 	}
 }
 
+func UpdateStaffMember(staffMember models.StaffMembers) (interface{}, error) {
+	collection := config.GetCollection("staff_members")
+
+	filter := bson.M{"_id": staffMember.ID}
+
+	var checkStaffMembers models.StaffMembers
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	err := collection.FindOne(ctx, filter).Decode(&checkStaffMembers)
+	if err != nil {
+		return nil, err
+	}
+
+	if checkStaffMembers.Status == 1 {
+		if staffMember.DeptId.IsZero() {
+			CreateActionRecord("Staff Member Update", "POST", "Staff Membert", staffMember, "Failed")
+			return gin.H{"message": "Department is required!"}, nil
+		}
+
+		staffMember.UpdatedAt = time.Now()
+		result, err := collection.UpdateOne(ctx, filter, bson.M{
+			"$set": staffMember,
+		})
+		if err != nil {
+			return nil, err
+		}
+
+		CreateActionRecord("Staff Member Update", "POST", "Staff Member", staffMember, "Success")
+
+		return result, nil
+	} else {
+		CreateActionRecord("Staff Member Update", "POST", "Staff Member", staffMember, "Failed")
+		return gin.H{"error": "This staff member not exists! Please check again!"}, nil
+	}
+}
+
+func VoidStaffMemberById(id string) (interface{}, error) {
+	collection := config.GetCollection("staff_members")
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	objectID, err := primitive.ObjectIDFromHex(id)
+	if err != nil {
+		return nil, err
+	}
+
+	filter := bson.M{"_id": objectID}
+
+	var assignment models.Assignments
+
+	err = collection.FindOne(ctx, filter).Decode(&assignment)
+
+	if err != nil {
+		return nil, err
+	}
+
+	if assignment.Status == 1 {
+
+		assignment.Status = 0
+		assignment.UpdatedAt = time.Now()
+
+		result, err := collection.UpdateOne(ctx, filter, bson.M{
+			"$set": assignment,
+		})
+
+		if err != nil {
+			return nil, err
+		}
+
+		CreateActionRecord("Staff Member Void", "DELETE", "Staff Member", assignment, "Success")
+
+		return result, nil
+	} else {
+		CreateActionRecord("Staff Member Void", "DELETE", "Staff Member", assignment, "Failed")
+		return gin.H{"error": "Staff Member is voided"}, nil
+	}
+}
+
 func ListStaffMemberWithPage(req *dto.StaffMemberPageDto) (interface{}, error) {
-	collection := config.GetCollection("staff_mmbers")
+	collection := config.GetCollection("staff_members")
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 

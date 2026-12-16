@@ -108,10 +108,40 @@ func GetOneStaffMembers(c *gin.Context) {
 	}
 }
 
+func UpdateStaffMemberById(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
+	if !user.SuperAdmin {
+		c.JSON(403, gin.H{
+			"error": "Access denied",
+		})
+	} else {
+		var staffMember models.StaffMembers
+		if err := c.ShouldBindJSON(&staffMember); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+
+		result, err := services.UpdateStaffMember(staffMember)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+
+		c.JSON(http.StatusOK, result)
+	}
+}
+
 func RegisterStaffMemberRoutes(rg *gin.RouterGroup, handle *jwt.GinJWTMiddleware) {
 	StaffMemberGroup := rg.Group("/base/staff-member", handle.MiddlewareFunc())
 	{
 		StaffMemberGroup.POST("/create", CreateStaffMember)
+		StaffMemberGroup.POST("/update", UpdateStaffMemberById)
 		StaffMemberGroup.POST("/list", ListStaffMembers)
 		StaffMemberGroup.GET("/one/:id", GetOneStaffMembers)
 	}
