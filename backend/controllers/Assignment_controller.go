@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"golang-fixedasset-mongo-backend/backend/auth"
+	"golang-fixedasset-mongo-backend/backend/dto"
 	"golang-fixedasset-mongo-backend/backend/models"
 	"golang-fixedasset-mongo-backend/backend/services"
 	"net/http"
@@ -39,9 +40,44 @@ func CreateAssignmentRecord(c *gin.Context) {
 	}
 }
 
+func ListAssignedAsset(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
+	if !user.SuperAdmin || !user.Manager {
+		c.JSON(403, gin.H{
+			"error": "Access denied",
+		})
+	} else {
+		id := c.Param("id")
+		if id == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid vendor ID"})
+			return
+		}
+		var reqDto dto.AssignedAssetReqDto
+		if err := c.ShouldBindJSON(&reqDto); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+
+		result, err := services.ListAssignedAsset(reqDto, id)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+
+		c.JSON(http.StatusOK, result)
+	}
+}
+
 func RegisterAssignmentRoutes(rg *gin.RouterGroup, handle *jwt.GinJWTMiddleware) {
 	AssignmentGroup := rg.Group("/asset/assignment", handle.MiddlewareFunc())
 	{
 		AssignmentGroup.POST("/create", CreateAssignmentRecord)
+		AssignmentGroup.POST("/list/:id", ListAssignedAsset)
 	}
 }
