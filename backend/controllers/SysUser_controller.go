@@ -75,6 +75,11 @@ func UpdateSysUserByID(c *gin.Context) {
 			return
 		}
 
+		if len(user.AvatarBase64) > 7*1024*1024 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Image size exceeds 5MB limit"})
+			return
+		}
+
 		result, err := services.UpdateSysUserByID(&user)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update user"})
@@ -207,6 +212,11 @@ func SysUserAvatarUpdate(c *gin.Context) {
 		return
 	}
 
+	if len(avatarDto.PhotoBase) > 7*1024*1024 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Image size exceeds 5MB limit"})
+		return
+	}
+
 	if avatarDto.Username == user.Username {
 		result, err := services.UserUpdateAvatar(avatarDto.Username, avatarDto.PhotoBase)
 		if err != nil {
@@ -238,25 +248,19 @@ func SysUserPasswordUpdate(c *gin.Context) {
 		return
 	}
 
-	if !user.SuperAdmin {
-		c.JSON(403, gin.H{
-			"error": "Access denied",
-		})
-	} else {
-		var passwordDto dto.SysUserUpdatePasswordDto
-		if err := c.ShouldBindJSON(&passwordDto); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-			return
-		}
-
-		result, err := services.UpdateUserPassword(passwordDto.Username, passwordDto.NewPassword)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update password"})
-			return
-		}
-
-		c.JSON(http.StatusOK, gin.H{"result": result})
+	var passwordDto dto.SysUserUpdatePasswordDto
+	if err := c.ShouldBindJSON(&passwordDto); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
 	}
+
+	result, err := services.UpdateUserPassword(user.Username, passwordDto.NewPassword)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update password"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"result": result})
 }
 
 func RegisterSysUserRoutes(rg *gin.RouterGroup, handle *jwt.GinJWTMiddleware) {
