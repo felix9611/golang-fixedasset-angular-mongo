@@ -53,7 +53,7 @@ func ListActionRecords(pageDto *dto.ListActionRecordReqDto) (interface{}, error)
 	options := options.Find()
 	options.SetSkip(int64(skip))
 	options.SetLimit(limit)
-	options.SetSort(bson.D{{"createdAt", -1}})
+	options.SetSort(bson.D{{Key: "createdAt", Value: -1}})
 
 	cursor, err := collection.Find(ctx, filter, options)
 	if err != nil {
