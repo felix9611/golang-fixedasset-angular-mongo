@@ -3,12 +3,13 @@ package services
 import (
 	"context"
 	"golang-fixedasset-mongo-backend/backend/config"
-	"golang-fixedasset-mongo-backend/backend/models"
 	"golang-fixedasset-mongo-backend/backend/dto"
+	"golang-fixedasset-mongo-backend/backend/models"
 	"time"
+
+	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo/options"
-	"github.com/gin-gonic/gin"
 )
 
 func CreateActionRecord(
@@ -20,12 +21,12 @@ func CreateActionRecord(
 ) (interface{}, error) {
 	collection := config.GetCollection("action_records")
 	result, err := collection.InsertOne(context.Background(), models.ActionRecords{
-		ActionName:   actionName,
-		ActionMethod: actionMethod,
-		ActionFrom:   actionFrom,
-		ActionData:   actionData,
+		ActionName:    actionName,
+		ActionMethod:  actionMethod,
+		ActionFrom:    actionFrom,
+		ActionData:    actionData,
 		ActionSuccess: actionSuccess,
-		CreatedAt:   time.Now(),
+		CreatedAt:     time.Now(),
 	})
 	if err != nil {
 		return nil, err
@@ -35,6 +36,15 @@ func CreateActionRecord(
 
 func ListActionRecords(pageDto *dto.ListActionRecordReqDto) (interface{}, error) {
 	collection := config.GetCollection("action_records")
+
+	if pageDto.Page < 1 {
+		return gin.H{"error": "Page value cannot in zero!"}, nil
+	}
+
+	if pageDto.Limit < 1 {
+		return gin.H{"error": "Limit value cannot in zero!"}, nil
+	}
+
 	skip := (pageDto.Page - 1) * pageDto.Limit
 	limit := int64(pageDto.Limit)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -49,6 +59,7 @@ func ListActionRecords(pageDto *dto.ListActionRecordReqDto) (interface{}, error)
 	if err != nil {
 		return nil, err
 	}
+	defer cursor.Close(ctx)
 
 	var actionRecords []models.ActionRecords
 	if err = cursor.All(ctx, &actionRecords); err != nil {
