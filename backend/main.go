@@ -38,7 +38,7 @@ func main() {
 	router := gin.Default()
 
 	frontend_path := os.Getenv("ALLOW_FRONTEND")
-	if len(frontend_path) == 0 || frontend_path == "" {
+	if frontend_path == "" {
 		log.Fatal("ALLOW_FRONTEND is required")
 	}
 
@@ -61,7 +61,7 @@ func main() {
 	// router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
 	api := router.Group("/")
-	controllers.RegisterTongsRoutes(api)
+	// controllers.RegisterTongsRoutes(api)
 	controllers.RegisterDepartmentRoutes(api, authServiceMiddleware)
 	controllers.RegisterSysUserRoutes(api, authServiceMiddleware)
 	// example.RegisterAuthExampleRoute(api, authMiddleware)
@@ -87,7 +87,7 @@ func main() {
 	controllers.RegisterAssignmentRoutes(api, authServiceMiddleware)
 
 	port := os.Getenv("PORT")
-	if len(port) == 0 || port == "" {
+	if port == "" {
 		log.Fatal("PORT is required")
 	}
 
