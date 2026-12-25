@@ -38,6 +38,9 @@ func main() {
 	router := gin.Default()
 
 	frontend_path := os.Getenv("ALLOW_FRONTEND")
+	if len(frontend_path) == 0 || frontend_path == "" {
+		log.Fatal("ALLOW_FRONTEND is required")
+	}
 
 	router.Use(cors.New(cors.Config{
 		AllowOrigins:     []string{frontend_path},
@@ -84,5 +87,9 @@ func main() {
 	controllers.RegisterAssignmentRoutes(api, authServiceMiddleware)
 
 	port := os.Getenv("PORT")
+	if len(port) == 0 || port == "" {
+		log.Fatal("PORT is required")
+	}
+
 	router.Run(port)
 }
