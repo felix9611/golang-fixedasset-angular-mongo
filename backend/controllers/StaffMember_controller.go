@@ -27,7 +27,7 @@ func CreateStaffMember(c *gin.Context) {
 		return
 	}
 
-	if !user.SuperAdmin || !user.Manager {
+	if !(user.SuperAdmin || user.Manager) {
 		c.JSON(403, gin.H{
 			"error": "Access denied",
 		})
@@ -64,7 +64,7 @@ func ListStaffMembers(c *gin.Context) {
 		return
 	}
 
-	if !user.SuperAdmin || !user.Manager {
+	if !(user.SuperAdmin || user.Manager) {
 		c.JSON(403, gin.H{
 			"error": "Access denied",
 		})
@@ -93,7 +93,7 @@ func GetOneStaffMembers(c *gin.Context) {
 		return
 	}
 
-	if !user.SuperAdmin || !user.Manager {
+	if !(user.SuperAdmin || user.Manager) {
 		c.JSON(403, gin.H{
 			"error": "Access denied",
 		})
@@ -116,7 +116,7 @@ func UpdateStaffMemberById(c *gin.Context) {
 		return
 	}
 
-	if !user.SuperAdmin || !user.Manager {
+	if !(user.SuperAdmin || user.Manager) {
 		c.JSON(403, gin.H{
 			"error": "Access denied",
 		})
@@ -145,7 +145,7 @@ func VoidStaffMemberById(c *gin.Context) {
 		return
 	}
 
-	if !user.SuperAdmin || !user.Manager {
+	if !(user.SuperAdmin || user.Manager) {
 		c.JSON(403, gin.H{
 			"error": "Access denied",
 		})
@@ -153,7 +153,7 @@ func VoidStaffMemberById(c *gin.Context) {
 		id := c.Param("id")
 		result, err := services.VoidStaffMemberById(id)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to deactivate role"})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to deactivate staff member"})
 			return
 		}
 		c.JSON(http.StatusOK, result)
