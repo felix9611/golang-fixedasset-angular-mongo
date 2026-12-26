@@ -78,7 +78,7 @@ func GetOneDepartmentById(c *gin.Context) {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get department"})
 			return
 		}
-		c.JSON(http.StatusOK, gin.H{"data": department})
+		c.JSON(http.StatusOK, department)
 	}
 }
 
@@ -106,7 +106,7 @@ func GetAllDepartments(c *gin.Context) {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get departments"})
 			return
 		}
-		c.JSON(http.StatusOK, gin.H{"data": departments})
+		c.JSON(http.StatusOK, departments)
 	}
 }
 
@@ -291,7 +291,7 @@ func ListPageDepartment(c *gin.Context) {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to list departments"})
 			return
 		}
-		c.JSON(http.StatusOK, gin.H{"data": departments})
+		c.JSON(http.StatusOK, departments)
 	}
 }
 
