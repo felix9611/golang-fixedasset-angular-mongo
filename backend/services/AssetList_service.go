@@ -295,10 +295,10 @@ func ListAsseetItemsWithFilter(req *dto.ListAssetReqDto) (interface{}, error) {
 		"status": 1,
 	}
 	if req.AssetCode != "" {
-		filters["asset_code"] = req.AssetCode
+		filters["assetCode"] = req.AssetCode
 	}
 	if req.AssetName != "" {
-		filters["asset_name"] = bson.M{"$regex": req.AssetName, "$options": "i"}
+		filters["assetName"] = bson.M{"$regex": req.AssetName, "$options": "i"}
 	}
 	if len(req.TypeIds) > 0 {
 		filters["typeId"] = bson.M{"$in": req.TypeIds}
@@ -309,8 +309,8 @@ func ListAsseetItemsWithFilter(req *dto.ListAssetReqDto) (interface{}, error) {
 	if len(req.DeptIds) > 0 {
 		filters["deptId"] = bson.M{"$in": req.DeptIds}
 	}
-	if len(req.PurchaseDates) > 0 {
-		filters["purchase_dates"] = bson.M{"$gte": req.PurchaseDates[0], "$lte": req.PurchaseDates[1]}
+	if len(req.PurchaseDates) == 2 {
+		filters["purchaseDate"] = bson.M{"$gte": req.PurchaseDates[0], "$lte": req.PurchaseDates[1]}
 	}
 
 	pipeline := mongo.Pipeline{
@@ -470,6 +470,9 @@ func ListAllAssetItems() (interface{}, error) {
 	defer cancel()
 
 	pipeline := mongo.Pipeline{
+		{{
+			Key: "$match", Value: bson.M{"status": 1},
+		}},
 		// $lookup locations
 		{{
 			Key: "$lookup", Value: bson.D{
@@ -590,10 +593,10 @@ func ListAssetItems(req *dto.ListAssetReqDto) (interface{}, error) {
 		"status": 1,
 	}
 	if req.AssetCode != "" {
-		filters["asset_code"] = req.AssetCode
+		filters["assetCode"] = req.AssetCode
 	}
 	if req.AssetName != "" {
-		filters["asset_name"] = bson.M{"$regex": req.AssetName, "$options": "i"}
+		filters["assetName"] = bson.M{"$regex": req.AssetName, "$options": "i"}
 	}
 	if len(req.TypeIds) > 0 {
 		filters["typeId"] = bson.M{"$in": req.TypeIds}
@@ -604,8 +607,16 @@ func ListAssetItems(req *dto.ListAssetReqDto) (interface{}, error) {
 	if len(req.DeptIds) > 0 {
 		filters["deptId"] = bson.M{"$in": req.DeptIds}
 	}
-	if len(req.PurchaseDates) > 0 {
-		filters["purchase_dates"] = bson.M{"$gte": req.PurchaseDates[0], "$lte": req.PurchaseDates[1]}
+	if len(req.PurchaseDates) == 2 {
+		filters["purchaseDates"] = bson.M{"$gte": req.PurchaseDates[0], "$lte": req.PurchaseDates[1]}
+	}
+
+	if req.Limit < 1 {
+		return gin.H{"error": "Limit value cannot small than 1!"}, nil
+	}
+
+	if req.Page < 1 {
+		return gin.H{"error": "Page value cannot small than 1!"}, nil
 	}
 
 	skip := int64((req.Page - 1) * req.Limit)
@@ -752,7 +763,7 @@ func UploadAssetFile(files []models.AssetListFiles, assetId string) (interface{}
 		doc := bson.M{
 			"assetId":   assetId,
 			"fileName":  item.FileName,
-			"fileTyp":   item.FileType,
+			"fileType":  item.FileType,
 			"base64":    item.Base64,
 			"status":    1,
 			"createdAt": now,
@@ -792,7 +803,10 @@ func GetListAssetFiles(assetId string) (interface{}, error) {
 
 func DeleteAssetFile(fileId string) (interface{}, error) {
 
-	objectID, err := primitive.ObjectIDFromHex(fileId)
+	objectID, idErr := primitive.ObjectIDFromHex(fileId)
+	if idErr != nil {
+		return nil, idErr
+	}
 
 	collectionFiles := config.GetCollection("asset_list_files")
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -856,7 +870,7 @@ func WriteOffInactiveAsset(assetId string) (interface{}, error) {
 		asset.Status = 0
 		asset.UpdatedAt = time.Now().Format("2006-01-02 15:04:05")
 
-		_, err := collection.UpdateOne(ctx, filter, asset)
+		_, err := collection.UpdateOne(ctx, filter, bson.M{"$set": asset})
 		if err != nil {
 			return gin.H{"error": "Failed to write off"}, err
 		}
