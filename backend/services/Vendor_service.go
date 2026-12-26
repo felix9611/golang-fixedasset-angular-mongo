@@ -198,22 +198,29 @@ func VendorListwithFilter(pageDto *dto.VendorPageDto) (interface{}, error) {
 	collection := config.GetCollection("vendors")
 	filter := bson.M{
 		"status": 1,
-		"$or": []bson.M{
-			{"name": bson.M{"$regex": pageDto.Name, "$options": "i"}},
+	}
+
+	if pageDto.Name != "" {
+		filter["$or"] = []bson.M{
+			{"vendorName": bson.M{"$regex": pageDto.Name, "$options": "i"}},
+			{"vendorCode": bson.M{"$regex": pageDto.Name, "$options": "i"}},
 			{"email": bson.M{"$regex": pageDto.Name, "$options": "i"}},
 			{"phone": bson.M{"$regex": pageDto.Name, "$options": "i"}},
-		},
+		}
 	}
+
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
 	findOptions := options.Find()
-	findOptions.SetSort(bson.D{{"created_at", -1}})
+	findOptions.SetSort(bson.D{{Key: "createdAt", Value: -1}})
 	cursor, err := collection.Find(ctx, filter, findOptions)
 
 	if err != nil {
 		return nil, err
 	}
+
+	defer cursor.Close(ctx)
 
 	var vendors []models.Vendors
 	for cursor.Next(ctx) {
@@ -246,12 +253,17 @@ func VendorList(pageDto *dto.VendorPageDto) (interface{}, error) {
 	collection := config.GetCollection("vendors")
 	filter := bson.M{
 		"status": 1,
-		"$or": []bson.M{
-			{"name": bson.M{"$regex": pageDto.Name, "$options": "i"}},
+	}
+
+	if pageDto.Name != "" {
+		filter["$or"] = []bson.M{
+			{"vendorName": bson.M{"$regex": pageDto.Name, "$options": "i"}},
+			{"vendorCode": bson.M{"$regex": pageDto.Name, "$options": "i"}},
 			{"email": bson.M{"$regex": pageDto.Name, "$options": "i"}},
 			{"phone": bson.M{"$regex": pageDto.Name, "$options": "i"}},
-		},
+		}
 	}
+
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
@@ -263,12 +275,14 @@ func VendorList(pageDto *dto.VendorPageDto) (interface{}, error) {
 	findOptions := options.Find()
 	findOptions.SetSkip(int64(skip))
 	findOptions.SetLimit(int64(limit))
-	findOptions.SetSort(bson.D{{"created_at", -1}})
+	findOptions.SetSort(bson.D{{Key: "createdAt", Value: -1}})
 	cursor, err := collection.Find(ctx, filter, findOptions)
 
 	if err != nil {
 		return nil, err
 	}
+
+	defer cursor.Close(ctx)
 
 	var vendors []models.Vendors
 	for cursor.Next(ctx) {
