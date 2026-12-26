@@ -134,30 +134,6 @@ func VoidOneTaxInformation(c *gin.Context) {
 	}
 }
 
-// @Summary      List Tax Information
-// @Description  List Tax Information
-// @Tags         Tax Information
-// @Accept       json
-// @Produce      json
-// @Param        request  body      dto.TaxInformationListDTO  true  "List Tax Information Request Body"
-// @Success      200      {object}  dto.TaxInformationList
-// @Router       /base/tax-information/list [post]
-func ListTaxInformation(c *gin.Context) {
-	var taxInfoPageDto dto.TaxInformationListDTO
-	if err := c.ShouldBindJSON(&taxInfoPageDto); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-
-	result, err := services.TaxInformationList(&taxInfoPageDto)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
-
-	c.JSON(http.StatusOK, result)
-}
-
 // @Summary      Update one Tax Information record
 // @Description  Update one Tax Information record
 // @Tags         Tax Information
