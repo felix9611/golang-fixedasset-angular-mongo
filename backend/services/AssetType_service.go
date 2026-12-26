@@ -15,10 +15,10 @@ import (
 
 func BatchCreateAssetTypes(assetTypes []models.AssetTypes) (interface{}, error) {
 	for _, assetType := range assetTypes {
-		result, _ := CreateAssetType(&assetType)
+		result, err := CreateAssetType(&assetType)
 
-		if result == nil {
-			return gin.H{"error": "batch insert failed"}, nil
+		if err != nil || result == nil {
+			return gin.H{"error": "batch insert failed, please checking data again!"}, nil
 		}
 	}
 
@@ -146,11 +146,10 @@ func UpdateAssetType(updateData *models.AssetTypes) (interface{}, error) {
 
 		result, err := collection.UpdateOne(ctx, filter, bson.M{"$set": updateData})
 
-		CreateActionRecord("Asset Type Update", "POST", "Asset Type", updateData, "Success")
-
 		if err != nil {
 			return gin.H{"error": "Update failed"}, err
 		}
+		CreateActionRecord("Asset Type Update", "POST", "Asset Type", updateData, "Success")
 		return result, nil
 	}
 }
