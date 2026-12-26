@@ -167,8 +167,8 @@ func VoidRoleById(id string) (interface{}, error) {
 
 		result, err := collection.UpdateOne(ctx, filter, bson.M{
 			"$set": bson.M{
-				"status":     0,
-				"updated_at": time.Now(),
+				"status":    0,
+				"updatedAt": time.Now(),
 			},
 		})
 
@@ -329,7 +329,7 @@ func LoadRoleWithMenu(data *dto.RoleIdsBody) (interface{}, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	filter := bson.D{{Key: "_id", Value: bson.D{{Key: "$in", Value: objectIDs}}}}
+	filter := bson.D{{Key: "_id", Value: bson.D{{Key: "$in", Value: objectIDs}}}, {Key: "status", Value: 1}}
 
 	pipeline := mongo.Pipeline{
 		{{Key: "$match", Value: filter}},
