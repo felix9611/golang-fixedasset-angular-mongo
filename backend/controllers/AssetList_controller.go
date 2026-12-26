@@ -37,9 +37,14 @@ func CreateAssetList(c *gin.Context) {
 
 	if !user.SuperAdmin {
 		placeID, err := primitive.ObjectIDFromHex(assetItem.PlaceId)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid placeId"})
+			return
+		}
+
 		deptID, err := primitive.ObjectIDFromHex(assetItem.DeptId)
 		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid deptId"})
 			return
 		}
 		if !slices.Contains(user.PlaceIds, placeID) {
@@ -52,6 +57,13 @@ func CreateAssetList(c *gin.Context) {
 			c.JSON(403, gin.H{
 				"error": "Department access denied",
 			})
+			return
+		}
+	}
+
+	for i := range assetItem.UploadAssetListFiles {
+		if len(assetItem.UploadAssetListFiles[i].Base64) > 7*1024*1024 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Image size exceeds 5MB limit"})
 			return
 		}
 	}
@@ -196,11 +208,17 @@ func UpdateAssetItem(c *gin.Context) {
 
 	if !user.SuperAdmin {
 		placeID, err := primitive.ObjectIDFromHex(updateData.PlaceId)
-		deptID, err := primitive.ObjectIDFromHex(updateData.DeptId)
 		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid placeId"})
 			return
 		}
+
+		deptID, err := primitive.ObjectIDFromHex(updateData.DeptId)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid deptId"})
+			return
+		}
+
 		if !slices.Contains(user.PlaceIds, placeID) {
 			c.JSON(403, gin.H{
 				"error": "Location access denied",
@@ -211,6 +229,13 @@ func UpdateAssetItem(c *gin.Context) {
 			c.JSON(403, gin.H{
 				"error": "Department access denied",
 			})
+			return
+		}
+	}
+
+	for i := range updateData.UploadAssetListFiles {
+		if len(updateData.UploadAssetListFiles[i].Base64) > 7*1024*1024 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Image size exceeds 5MB limit"})
 			return
 		}
 	}
