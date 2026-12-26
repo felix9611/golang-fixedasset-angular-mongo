@@ -38,5 +38,5 @@ type SysUserAvatarUpdateDto struct {
 }
 
 type SysUserCreateResponseDto struct {
-	ID string `json:"id"`
+	ID string `json:"_id"`
 }

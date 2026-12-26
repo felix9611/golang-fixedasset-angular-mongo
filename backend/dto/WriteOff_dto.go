@@ -26,7 +26,7 @@ type ListWriteOffReqDto struct {
 }
 
 type WriteOffPureList struct {
-	ID             primitive.ObjectID `bson:"_id,omitempty" json:"id"`
+	ID             primitive.ObjectID `bson:"_id,omitempty" json:"_id"`
 	AssetCode      string             `bson:"assetCode" json:"assetCode"`
 	AssetName      string             `bson:"assetName" json:"assetName"`
 	PurchaseDate   string             `bson:"purchaseDate" json:"purchaseDate"`

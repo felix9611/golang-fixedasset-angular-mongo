@@ -8,7 +8,7 @@ import (
 )
 
 type AssetListsPureDetails struct {
-	ID                     primitive.ObjectID `bson:"_id,omitempty" json:"id"`
+	ID                     primitive.ObjectID `bson:"_id,omitempty" json:"_id"`
 	AssetCode              string             `bson:"assetCode" json:"assetCode"`
 	AssetName              string             `bson:"assetName" json:"assetName"`
 	Unit                   string             `bson:"unit" json:"unit"`
@@ -54,7 +54,7 @@ type AssetListsPureDetails struct {
 }
 
 type AssetListsDetails struct {
-	ID                     primitive.ObjectID `bson:"_id,omitempty" json:"id"`
+	ID                     primitive.ObjectID `bson:"_id,omitempty" json:"_id"`
 	AssetCode              string             `bson:"assetCode" json:"assetCode"`
 	AssetName              string             `bson:"assetName" json:"assetName"`
 	Unit                   string             `bson:"unit" json:"unit"`
