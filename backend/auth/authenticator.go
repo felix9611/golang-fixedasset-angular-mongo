@@ -13,7 +13,6 @@ import (
 
 var (
 	identityKey = "username"
-	port        string
 )
 
 func HandlerMiddleWare(authMiddleware *jwt.GinJWTMiddleware) gin.HandlerFunc {
