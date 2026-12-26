@@ -68,6 +68,8 @@ func GetAllRoles() (interface{}, error) {
 		return nil, err
 	}
 
+	defer cursor.Close(ctx)
+
 	for cursor.Next(ctx) {
 		var role models.SysRoles
 		err := cursor.Decode(&role)
@@ -212,11 +214,14 @@ func RolesList(pageDto *dto.RolesPageDto) (interface{}, error) {
 	findOptions := options.Find()
 	findOptions.SetSkip(int64(skip))
 	findOptions.SetLimit(int64(limit))
-	findOptions.SetSort(bson.D{{"created_at", -1}})
+	findOptions.SetSort(bson.D{{Key: "createdAt", Value: -1}})
 	cursor, err := collection.Find(ctx, filter, findOptions)
 	if err != nil {
 		return nil, err
 	}
+
+	defer cursor.Close(ctx)
+
 	var roles []models.SysRoles
 	for cursor.Next(ctx) {
 		var role models.SysRoles
@@ -279,6 +284,10 @@ func HandleMenuPermission(data *dto.MenuItemPermissionBody) (interface{}, error)
 
 	var checkSysRole models.SysRoles
 	err = collection.FindOne(ctx, filter).Decode(&checkSysRole)
+
+	if err != nil {
+		return nil, err
+	}
 
 	if checkSysRole.Status == 1 {
 
