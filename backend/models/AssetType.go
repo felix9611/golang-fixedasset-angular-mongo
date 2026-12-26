@@ -1,13 +1,14 @@
 package models
 
 import (
-	"go.mongodb.org/mongo-driver/bson/primitive"
 	"time"
+
+	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
 type AssetTypes struct {
-	ID       		 primitive.ObjectID `bson:"_id,omitempty" json:"id"`
-	TypeCode 		 string             `bson:"typeCode" json:"typeCode"`
+	ID               primitive.ObjectID `bson:"_id,omitempty" json:"_id"`
+	TypeCode         string             `bson:"typeCode" json:"typeCode"`
 	TypeName         string             `bson:"typeName" json:"typeName"`
 	Remark           string             `bson:"remark" json:"remark"`
 	DepreciationRate float64            `bson:"depreciationRate" json:"depreciationRate"`

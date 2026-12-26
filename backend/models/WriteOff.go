@@ -7,7 +7,7 @@ import (
 )
 
 type WriteOffs struct {
-	ID             primitive.ObjectID `bson:"_id,omitempty" json:"id"`
+	ID             primitive.ObjectID `bson:"_id,omitempty" json:"_id"`
 	AssetId        string             `bson:"assetId" json:"assetId"`
 	LastPlaceId    string             `bson:"lastPlaceId" json:"lastPlaceId"`
 	Reason         string             `bson:"reason" json:"reason"`

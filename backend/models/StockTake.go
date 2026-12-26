@@ -5,7 +5,7 @@ import (
 )
 
 type StockTakes struct {
-	ID            primitive.ObjectID `bson:"_id,omitempty" json:"id"`
+	ID            primitive.ObjectID `bson:"_id,omitempty" json:"_id"`
 	ActionName    string             `bson:"actionName" json:"actionName"`
 	ActionPlaceId string             `bson:"actionPlaceId" json:"actionPlaceId"`
 	Remark        string             `bson:"remark" json:"remark"`

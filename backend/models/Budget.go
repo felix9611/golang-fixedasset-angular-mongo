@@ -7,7 +7,7 @@ import (
 )
 
 type Budgets struct {
-	ID           primitive.ObjectID `bson:"_id,omitempty" json:"id"`
+	ID           primitive.ObjectID `bson:"_id,omitempty" json:"_id"`
 	DeptID       primitive.ObjectID `bson:"deptId" json:"deptId"`
 	PlaceId      primitive.ObjectID `bson:"placeId" json:"placeId"`
 	BudgetNo     string             `bson:"budgetNo" json:"budgetNo"`
