@@ -38,12 +38,11 @@ func CreateCodeType(codeType *models.CodeTypes) (interface{}, error) {
 		}
 
 		result, err := collection.InsertOne(context.Background(), codeType)
-
-		CreateActionRecord("Code Type Create", "POST", "Code Type", codeType, "Success")
-
 		if err != nil {
 			return nil, err
 		}
+
+		CreateActionRecord("Code Type Create", "POST", "Code Type", codeType, "Success")
 
 		return result, nil
 	} else {
@@ -104,8 +103,8 @@ func VoidOneCodeType(id string) (interface{}, error) {
 
 		result, err := collection.UpdateOne(ctx, filter, bson.M{
 			"$set": bson.M{
-				"status":     0,
-				"updated_at": time.Now(),
+				"status":    0,
+				"updatedAt": time.Now(),
 			},
 		})
 
@@ -140,10 +139,11 @@ func UpdateCodeType(updateData *models.CodeTypes) (interface{}, error) {
 		result, err := collection.UpdateOne(ctx, filter, bson.M{
 			"$set": updateData,
 		})
-		CreateActionRecord("Code Type Update", "POST", "Code Type", updateData, "Success")
 		if err != nil {
 			return nil, err
 		}
+
+		CreateActionRecord("Code Type Update", "POST", "Code Type", updateData, "Success")
 
 		return result, nil
 	} else {
