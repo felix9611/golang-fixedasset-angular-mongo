@@ -40,11 +40,31 @@ func ListInvRecordsWithFilter(dtoData *dto.ListRecordReqDto) (interface{}, error
 	filters := bson.M{}
 
 	if dtoData.AssetCode != "" {
-		filters["asset_code"] = dtoData.AssetCode
+		filters["assetCode"] = dtoData.AssetCode
 	}
 
-	if len(dtoData.DateRange) > 0 {
-		filters["createdAt"] = bson.M{"$gte": dtoData.DateRange[0], "$lte": dtoData.DateRange[1]}
+	if len(dtoData.DateRange) == 2 {
+		fromDate := dtoData.DateRange[0]
+		toDate := dtoData.DateRange[1]
+
+		if fromDate == "" {
+			return gin.H{"error": "from date cannot blank!"}, nil
+		}
+		if toDate == "" {
+			return gin.H{"error": "to date cannot blank!"}, nil
+		}
+
+		fromTime, err := time.Parse(time.RFC3339, fromDate)
+		if err != nil {
+			return gin.H{"error": "from date format is not correct"}, nil
+		}
+
+		toTime, err := time.Parse(time.RFC3339, toDate)
+		if err != nil {
+			return gin.H{"error": "to date format is not correct"}, nil
+		}
+
+		filters["createdAt"] = bson.M{"$gte": fromTime, "$lte": toTime}
 	}
 
 	pipeline := mongo.Pipeline{
@@ -164,11 +184,38 @@ func ListInvRecords(dtoData *dto.ListRecordReqDto) (interface{}, error) {
 	filters := bson.M{}
 
 	if dtoData.AssetCode != "" {
-		filters["asset_code"] = dtoData.AssetCode
+		filters["assetCode"] = dtoData.AssetCode
 	}
 
-	if len(dtoData.DateRange) > 0 {
-		filters["createdAt"] = bson.M{"$gte": dtoData.DateRange[0], "$lte": dtoData.DateRange[1]}
+	if len(dtoData.DateRange) == 2 {
+		fromDate := dtoData.DateRange[0]
+		toDate := dtoData.DateRange[1]
+
+		if fromDate == "" {
+			return gin.H{"error": "from date cannot blank!"}, nil
+		}
+		if toDate == "" {
+			return gin.H{"error": "to date cannot blank!"}, nil
+		}
+
+		fromTime, err := time.Parse(time.RFC3339, fromDate)
+		if err != nil {
+			return gin.H{"error": "from date format is not correct"}, nil
+		}
+
+		toTime, err := time.Parse(time.RFC3339, toDate)
+		if err != nil {
+			return gin.H{"error": "to date format is not correct"}, nil
+		}
+		filters["createdAt"] = bson.M{"$gte": fromTime, "$lte": toTime}
+	}
+
+	if dtoData.Limit < 1 {
+		return gin.H{"error": "Limit value cannot small than 1!"}, nil
+	}
+
+	if dtoData.Page < 1 {
+		return gin.H{"error": "Page value cannot small than 1!"}, nil
 	}
 
 	skip := int64((dtoData.Page - 1) * dtoData.Limit)
