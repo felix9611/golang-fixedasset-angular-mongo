@@ -608,7 +608,7 @@ func ListAssetItems(req *dto.ListAssetReqDto) (interface{}, error) {
 		filters["deptId"] = bson.M{"$in": req.DeptIds}
 	}
 	if len(req.PurchaseDates) == 2 {
-		filters["purchaseDates"] = bson.M{"$gte": req.PurchaseDates[0], "$lte": req.PurchaseDates[1]}
+		filters["purchaseDate"] = bson.M{"$gte": req.PurchaseDates[0], "$lte": req.PurchaseDates[1]}
 	}
 
 	if req.Limit < 1 {

@@ -43,7 +43,16 @@ func getFilter(filter *dto.DashboardReqFilterDto) bson.D {
 func getGroupByDept() (lookup, unwind, groupBy, project bson.D) {
 	lookup = bson.D{
 		{Key: "from", Value: "departments"},
-		{Key: "let", Value: bson.D{{Key: "deptIdStr", Value: bson.D{{Key: "$toObjectId", Value: "$deptId"}}}}},
+		{Key: "let", Value: bson.D{{Key: "deptIdStr", Value: bson.D{{
+			Key: "$convert",
+			Value: bson.D{
+				{Key: "input", Value: "$deptId"},
+				{Key: "to", Value: "objectId"},
+				{Key: "onError", Value: nil},
+				{Key: "onNull", Value: nil},
+			},
+		}},
+		}}},
 		{Key: "pipeline", Value: mongo.Pipeline{
 			{{Key: "$match", Value: bson.D{{Key: "$expr", Value: bson.D{{Key: "$eq", Value: bson.A{"$_id", "$$deptIdStr"}}}}}}},
 		}},
@@ -58,7 +67,16 @@ func getGroupByDept() (lookup, unwind, groupBy, project bson.D) {
 func getGroupByType() (lookup, unwind, groupBy, project bson.D) {
 	lookup = bson.D{
 		{Key: "from", Value: "asset_types"},
-		{Key: "let", Value: bson.D{{Key: "typeIdStr", Value: bson.D{{Key: "$toObjectId", Value: "$typeId"}}}}},
+		{Key: "let", Value: bson.D{{Key: "typeIdStr", Value: bson.D{{
+			Key: "$convert",
+			Value: bson.D{
+				{Key: "input", Value: "$typeId"},
+				{Key: "to", Value: "objectId"},
+				{Key: "onError", Value: nil},
+				{Key: "onNull", Value: nil},
+			},
+		}},
+		}}},
 		{Key: "pipeline", Value: mongo.Pipeline{
 			{{Key: "$match", Value: bson.D{{Key: "$expr", Value: bson.D{{Key: "$eq", Value: bson.A{"$_id", "$$typeIdStr"}}}}}}},
 		}},
@@ -73,7 +91,16 @@ func getGroupByType() (lookup, unwind, groupBy, project bson.D) {
 func getGroupByLocations() (lookup, unwind, groupBy, project bson.D) {
 	lookup = bson.D{
 		{Key: "from", Value: "locations"},
-		{Key: "let", Value: bson.D{{Key: "placeIdStr", Value: bson.D{{Key: "$toObjectId", Value: "$placeId"}}}}},
+		{Key: "let", Value: bson.D{{Key: "placeIdStr", Value: bson.D{{
+			Key: "$convert",
+			Value: bson.D{
+				{Key: "input", Value: "$placeId"},
+				{Key: "to", Value: "objectId"},
+				{Key: "onError", Value: nil},
+				{Key: "onNull", Value: nil},
+			},
+		}},
+		}}},
 		{Key: "pipeline", Value: mongo.Pipeline{
 			{{Key: "$match", Value: bson.D{{Key: "$expr", Value: bson.D{{Key: "$eq", Value: bson.A{"$_id", "$$placeIdStr"}}}}}}},
 		}},
@@ -86,14 +113,20 @@ func getGroupByLocations() (lookup, unwind, groupBy, project bson.D) {
 }
 
 func getGroupByYearMonth() (addFields, groupBy, project, sort bson.D) {
+
 	// new field for purchaseDateObj firstly
 	addFields = bson.D{
 		{Key: "$addFields", Value: bson.D{
 			{Key: "purchaseDateObj", Value: bson.D{
 				{Key: "$dateFromString", Value: bson.D{
 					{Key: "dateString", Value: "$purchaseDate"},
+					{Key: "onError", Value: nil},
+					{Key: "onNull", Value: nil},
 				}},
 			}},
+		}},
+		{Key: "$match", Value: bson.D{
+			{Key: "purchaseDateObj", Value: bson.D{{Key: "$ne", Value: nil}}},
 		}},
 	}
 
@@ -165,14 +198,18 @@ func QueryMakerForData(query *dto.DashboardReqDto) ([]bson.M, error) {
 	// ---------------- Date Conversion ----------------
 	// purchaseDate (string) to Date
 	if query.DateType && query.DateTypeValue == "YearMonth" {
-		addFields := bson.D{
-			{Key: "$addFields", Value: bson.D{
-				{Key: "purchaseDateObj", Value: bson.D{
-					{Key: "$dateFromString", Value: bson.D{{Key: "dateString", Value: "$purchaseDate"}}},
+		pipeline = append(pipeline, bson.D{{Key: "$addFields", Value: bson.D{
+			{Key: "purchaseDateObj", Value: bson.D{
+				{Key: "$dateFromString", Value: bson.D{
+					{Key: "dateString", Value: "$purchaseDate"},
+					{Key: "onError", Value: nil},
+					{Key: "onNull", Value: nil},
 				}},
 			}},
-		}
-		pipeline = append(pipeline, addFields)
+		}}})
+		pipeline = append(pipeline, bson.D{{Key: "$match", Value: bson.D{
+			{Key: "purchaseDateObj", Value: bson.D{{Key: "$ne", Value: nil}}},
+		}}})
 	}
 
 	// ---------------- DataType ----------------
@@ -185,6 +222,8 @@ func QueryMakerForData(query *dto.DashboardReqDto) ([]bson.M, error) {
 			lookup, unwind, dataGroupBy, dataProject = getGroupByType()
 		case "location":
 			lookup, unwind, dataGroupBy, dataProject = getGroupByLocations()
+		default:
+			return nil, fmt.Errorf("invalid dataTypeValue: %s", query.DataTypeValue)
 		}
 		pipeline = append(pipeline, bson.D{{Key: "$lookup", Value: lookup}})
 		pipeline = append(pipeline, bson.D{{Key: "$unwind", Value: unwind}})
@@ -261,9 +300,12 @@ func QueryMakerForData(query *dto.DashboardReqDto) ([]bson.M, error) {
 		return nil, err
 	}
 
+	defer cursor.Close(ctx)
+
 	var result []bson.M
 	if err := cursor.All(ctx, &result); err != nil {
 		return nil, err
 	}
+
 	return result, nil
 }
