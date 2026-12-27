@@ -6,7 +6,8 @@ import (
 	"golang-fixedasset-mongo-backend/backend/config"
 	"golang-fixedasset-mongo-backend/backend/dto"
 	"golang-fixedasset-mongo-backend/backend/models"
-	"sort"
+	"golang-fixedasset-mongo-backend/backend/tools"
+	"regexp"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -145,15 +146,15 @@ func UpdateMenuItem(data *models.SysMenus) (interface{}, error) {
 		CreateActionRecord("Menu Item Update", "POST", "System Menu", data, "Failed")
 		return gin.H{"error": "Menu item already voided"}, nil
 	} else {
+		data.Status = menuItem.Status
 		data.UpdatedAt = time.Now()
 
 		result, err := collection.UpdateOne(ctx, filter, bson.M{"$set": data})
-
-		CreateActionRecord("Menu Item Update", "POST", "System Menu", data, "Success")
-
 		if err != nil {
 			return gin.H{"error": "Update failed"}, err
 		}
+
+		CreateActionRecord("Menu Item Update", "POST", "System Menu", data, "Success")
 		return result, nil
 	}
 }
@@ -167,7 +168,10 @@ func ListAllMainIdMenu() (interface{}, error) {
 	// Aggregation pipeline
 	pipeline := mongo.Pipeline{
 		// $match: mainId = ""
-		{{Key: "$match", Value: bson.M{"mainId": ""}}},
+		{{Key: "$match", Value: bson.M{
+			"mainId": "",
+			"status": 1,
+		}}},
 		// $group by mainId + name, keep first _id
 		{{Key: "$group", Value: bson.M{
 			"_id": bson.M{
@@ -227,9 +231,11 @@ func GetAllMenuItems() (interface{}, error) {
 func ListAllMenu(query *dto.SysMenuList) (interface{}, error) {
 	collection := config.GetCollection("sys_menus")
 
-	filter := bson.M{}
+	filter := bson.M{
+		"status": 1,
+	}
 	if query.Name != "" {
-		filter["name"] = bson.M{"$regex": primitive.Regex{Pattern: fmt.Sprintf(".*%s.*", query.Name), Options: "i"}}
+		filter["name"] = bson.M{"$regex": primitive.Regex{Pattern: fmt.Sprintf(".*%s.*", regexp.QuoteMeta(query.Name)), Options: "i"}}
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -247,63 +253,18 @@ func ListAllMenu(query *dto.SysMenuList) (interface{}, error) {
 	}
 
 	// Build hierarchical tree
-	tree := BuildSortedTree(menus)
+	tree := tools.BuildSortedTree(menus)
 	return tree, nil
-}
-
-// BuildSortedTree builds a hierarchical and sorted tree from flat menu list
-func BuildSortedTree(data []dto.SysMenuChildrens) []*dto.SysMenuChildrens {
-	nodeMap := make(map[string]*dto.SysMenuChildrens, len(data))
-
-	for i := range data {
-		item := data[i]
-		item.Childrens = []*dto.SysMenuChildrens{} // 初始化空 Slice
-		nodeMap[item.ID.Hex()] = &item
-	}
-
-	var tree []*dto.SysMenuChildrens
-
-	for _, item := range data {
-		current := nodeMap[item.ID.Hex()]
-		if item.MainId != "" {
-			if parent, exists := nodeMap[item.MainId]; exists {
-				parent.Childrens = append(parent.Childrens, current)
-			} else {
-				tree = append(tree, current)
-			}
-		} else {
-			tree = append(tree, current)
-		}
-	}
-
-	var sortTree func(nodes []*dto.SysMenuChildrens)
-	sortTree = func(nodes []*dto.SysMenuChildrens) {
-		sort.Slice(nodes, func(i, j int) bool {
-			return nodes[i].Sort < nodes[j].Sort
-		})
-
-		for _, node := range nodes {
-			if len(node.Childrens) > 0 {
-				sortTree(node.Childrens)
-			}
-		}
-	}
-
-	sortTree(tree)
-	return tree
 }
 
 func GetMenusByIds(query *dto.GetMenusByIds) (interface{}, error) {
 	collection := config.GetCollection("sys_menus")
-
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	initialIds := []interface{}{}
-
 	oids := []primitive.ObjectID{}
 
-	for _, id := range initialIds {
+	for _, id := range query.IDS {
 		strId, ok := id.(string) // interface{} -> string
 		if !ok {
 			continue
@@ -329,6 +290,8 @@ func GetMenusByIds(query *dto.GetMenusByIds) (interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer cursor1.Close(ctx)
+
 	var result1 []models.SysMenus
 	if err := cursor1.All(ctx, &result1); err != nil {
 		return nil, err
@@ -363,6 +326,8 @@ func GetMenusByIds(query *dto.GetMenusByIds) (interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer cursor2.Close(ctx)
+
 	var result2 []models.SysMenus
 	if err := cursor2.All(ctx, &result2); err != nil {
 		return nil, err
@@ -393,7 +358,7 @@ func GetMenusByIds(query *dto.GetMenusByIds) (interface{}, error) {
 	}
 
 	// Build tree
-	finalTree := BuildSortedTree(merged)
+	finalTree := tools.BuildSortedTree(merged)
 
 	return finalTree, nil
 }
