@@ -17,11 +17,11 @@ import (
 	// "log"
 )
 
-func BatchCreateDepartment(departments []models.Department) (interface{}, error) {
+func BatchCreateDepartments(departments []models.Department) (interface{}, error) {
 	for _, department := range departments {
-		result, _ := CreateDepartment(&department)
+		_, err := CreateDepartment(&department)
 
-		if result == nil {
+		if err != nil {
 			return gin.H{"error": "failed to batch create department"}, nil
 		}
 	}
@@ -86,6 +86,7 @@ func GetAllDepartments() ([]*models.Department, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer cursor.Close(ctx)
 
 	for cursor.Next(ctx) {
 		var department models.Department
@@ -94,6 +95,9 @@ func GetAllDepartments() ([]*models.Department, error) {
 			return nil, err
 		}
 		departments = append(departments, &department)
+	}
+	if err := cursor.Err(); err != nil {
+		return nil, err
 	}
 
 	return departments, nil
@@ -213,6 +217,7 @@ func UpdateDeptById(id string, updateData *models.Department) (interface{}, erro
 	}
 
 	if checkDept.Status == 1 {
+		updateData.Status = checkDept.Status
 		updateData.UpdatedAt = time.Now()
 
 		result, err := collection.UpdateOne(ctx, filter, bson.M{
@@ -241,8 +246,8 @@ func DepartmentListWithFilters(pageDto *dto.DepartmentPageDto, ids []primitive.O
 		filter = bson.M{
 			"status": 1,
 			"$or": []bson.M{
-				{"dept_name": bson.M{"$regex": pageDto.Name, "$options": "i"}},
-				{"dept_code": bson.M{"$regex": pageDto.Name, "$options": "i"}},
+				{"deptName": bson.M{"$regex": pageDto.Name, "$options": "i"}},
+				{"deptCode": bson.M{"$regex": pageDto.Name, "$options": "i"}},
 			},
 		}
 	}
@@ -252,7 +257,7 @@ func DepartmentListWithFilters(pageDto *dto.DepartmentPageDto, ids []primitive.O
 	}
 
 	findOptions := options.Find()
-	findOptions.SetSort(bson.D{{Key: "created_at", Value: -1}})
+	findOptions.SetSort(bson.D{{Key: "createdAt", Value: -1}})
 
 	cursor, err := collection.Find(ctx, filter, findOptions)
 	if err != nil {
@@ -296,8 +301,8 @@ func DepartmentList(pageDto *dto.DepartmentPageDto) (interface{}, error) {
 		filter = bson.M{
 			"status": 1,
 			"$or": []bson.M{
-				{"dept_name": bson.M{"$regex": pageDto.Name, "$options": "i"}},
-				{"dept_code": bson.M{"$regex": pageDto.Name, "$options": "i"}},
+				{"deptName": bson.M{"$regex": pageDto.Name, "$options": "i"}},
+				{"deptCode": bson.M{"$regex": pageDto.Name, "$options": "i"}},
 			},
 		}
 	}
@@ -313,7 +318,7 @@ func DepartmentList(pageDto *dto.DepartmentPageDto) (interface{}, error) {
 	findOptions := options.Find()
 	findOptions.SetSkip(skip)
 	findOptions.SetLimit(limit)
-	findOptions.SetSort(bson.D{{Key: "created_at", Value: -1}})
+	findOptions.SetSort(bson.D{{Key: "createdAt", Value: -1}})
 
 	cursor, err := collection.Find(ctx, filter, findOptions)
 	if err != nil {
@@ -337,17 +342,6 @@ func DepartmentList(pageDto *dto.DepartmentPageDto) (interface{}, error) {
 
 	return gin.H{"lists": results, "total": count, "page": pageDto.Page, "limit": pageDto.Limit}, nil
 
-}
-
-func BatchCreateDepartments(departments []models.Department) (interface{}, error) {
-	for _, department := range departments {
-		result, _ := CreateDepartment(&department)
-		if result == nil {
-			return gin.H{"error": "failed to batch create department"}, nil
-		}
-	}
-
-	return gin.H{"message": "batch insert completed"}, nil
 }
 
 func DepartmentDataFinder(deptCode string, deptName string) (models.Department, error) {

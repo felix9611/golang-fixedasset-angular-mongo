@@ -14,43 +14,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// @Summary      Batch Create Department record
-// @Description  Batch Create Department record
-// @Tags         Department
-// @Accept       json
-// @Produce      json
-// @Param        request  body      []models.Department  true  "Department Request Body"
-// @Success      200      string
-// @Router      /base/department//create [post]
-func BatchCreateDepartment(c *gin.Context) {
-	value, _ := c.Get(identityKey)
-	user, ok := value.(*auth.AuthUser)
-	if !ok || user == nil {
-		c.JSON(401, gin.H{"error": "Invalid user"})
-		return
-	}
-
-	if !user.SuperAdmin {
-		c.JSON(403, gin.H{
-			"error": "Access denied",
-		})
-	} else {
-		var departments []models.Department
-		if err := c.ShouldBindJSON(&departments); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-			return
-		}
-
-		result, err := services.BatchCreateDepartment(departments)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-			return
-		}
-
-		c.JSON(http.StatusOK, result)
-	}
-}
-
 // @Summary      Get one Department record by id
 // @Description  Get one Department record by id
 // @Tags         Department
@@ -181,7 +144,7 @@ func UpdateDepartment(c *gin.Context) {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update department"})
 			return
 		}
-		c.JSON(http.StatusOK, gin.H{"message": "Update Tongs by ID", "id": id, "data": result})
+		c.JSON(http.StatusOK, gin.H{"message": "Update department by ID", "id": id, "data": result})
 	}
 }
 
@@ -343,6 +306,5 @@ func RegisterDepartmentRoutes(rg *gin.RouterGroup, handle *jwt.GinJWTMiddleware)
 		departments.GET("/all", GetAllDepartments)
 		departments.POST("/batch-upload", BatchUploadDepartments)
 		departments.POST("/filter/list", ListPageDepartmentWithFilter)
-		departments.POST("/batch-create", BatchCreateDepartment)
 	}
 }
