@@ -19,7 +19,7 @@ func CreateAssignmentRecord(c *gin.Context) {
 		return
 	}
 
-	if !user.SuperAdmin || !user.Manager {
+	if !(user.SuperAdmin || user.Manager) {
 		c.JSON(403, gin.H{
 			"error": "Access denied",
 		})
@@ -48,7 +48,7 @@ func UpdateAssignmentRecord(c *gin.Context) {
 		return
 	}
 
-	if !user.SuperAdmin || !user.Manager {
+	if !(user.SuperAdmin || user.Manager) {
 		c.JSON(403, gin.H{
 			"error": "Access denied",
 		})
@@ -77,14 +77,14 @@ func ListAssignedAsset(c *gin.Context) {
 		return
 	}
 
-	if !user.SuperAdmin || !user.Manager {
+	if !(user.SuperAdmin || user.Manager) {
 		c.JSON(403, gin.H{
 			"error": "Access denied",
 		})
 	} else {
 		id := c.Param("id")
 		if id == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid vendor ID"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid Assignment Id"})
 			return
 		}
 		var reqDto dto.AssignedAssetReqDto
@@ -111,7 +111,7 @@ func VoidAssignedAsset(c *gin.Context) {
 		return
 	}
 
-	if !user.SuperAdmin || !user.Manager {
+	if !(user.SuperAdmin || user.Manager) {
 		c.JSON(403, gin.H{
 			"error": "Access denied",
 		})
@@ -119,7 +119,7 @@ func VoidAssignedAsset(c *gin.Context) {
 		id := c.Param("id")
 		result, err := services.VoidOneAssignedAsset(id)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to void department"})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to void assignment"})
 			return
 		}
 		c.JSON(http.StatusOK, result)
