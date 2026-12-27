@@ -3,21 +3,7 @@ package tools
 import (
 	"golang-fixedasset-mongo-backend/backend/dto"
 	"sort"
-
-	"go.mongodb.org/mongo-driver/bson/primitive"
 )
-
-type TreeNode struct {
-	ID        primitive.ObjectID `json:"_id"`
-	MainID    string             `json:"mainId"`
-	Name      string             `json:"name"`
-	Icon      string             `json:"icon"`
-	Sort      int                `json:"sort"`
-	Type      int                `json:"type"`
-	Path      string             `json:"path"`
-	Expand    bool               `json:"expand,omitempty"`
-	Childrens []*TreeNode        `json:"childrens,omitempty"`
-}
 
 func BuildSortedTree(data []dto.SysMenuChildrens) []*dto.SysMenuChildrens {
 	nodeMap := make(map[string]*dto.SysMenuChildrens, len(data))
