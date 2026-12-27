@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"golang-fixedasset-mongo-backend/backend/config"
 	"golang-fixedasset-mongo-backend/backend/dto"
@@ -24,6 +25,7 @@ func CreateBudgetRecord(budgetRecord *models.Budgets) (interface{}, error) {
 		"budgetName": budgetRecord.BudgetName,
 		"year":       budgetRecord.Year,
 		"month":      budgetRecord.Month,
+		"status":     1,
 	}
 
 	collection := config.GetCollection("budgets")
@@ -103,7 +105,7 @@ func VoidBudgetRecord(id string) (interface{}, error) {
 	}
 
 	if budgetRecord.Status == 0 {
-		return gin.H{"error": "This Budget Record is voided!"}, nil
+		return nil, errors.New("This Budget Record is voided!")
 	} else {
 		update := bson.M{
 			"$set": bson.M{
@@ -136,6 +138,7 @@ func UpdateBudgetRecord(updatedData *models.Budgets) (interface{}, error) {
 	if existingRecord.Status == 0 {
 		return gin.H{"error": "This Budget Record is voided!"}, nil
 	} else {
+		updatedData.Status = existingRecord.Status
 		updatedData.UpdatedAt = time.Now()
 		result, err := collection.UpdateOne(ctx, filter, bson.M{"$set": updatedData})
 		if err != nil {
@@ -187,7 +190,7 @@ func ListBudgetRecordsFilter(pageDto *dto.ListBudgetRecordsDto) (interface{}, er
 		filter["placeId"] = bson.M{"$in": placeObjectIDs}
 	}
 
-	if len(pageDto.Date) > 0 {
+	if len(pageDto.Date) == 2 {
 		filter["budgetFrom"] = bson.M{
 			"$gte": pageDto.Date[0],
 			"$lte": pageDto.Date[1],
@@ -195,6 +198,7 @@ func ListBudgetRecordsFilter(pageDto *dto.ListBudgetRecordsDto) (interface{}, er
 	}
 
 	pipeline := mongo.Pipeline{
+		{{Key: "$match", Value: filter}},
 		{{
 			Key: "$lookup", Value: bson.D{
 				{Key: "from", Value: "locations"},
@@ -244,12 +248,10 @@ func ListBudgetRecordsFilter(pageDto *dto.ListBudgetRecordsDto) (interface{}, er
 			},
 		}},
 
-		{{Key: "$match", Value: filter}},
-
 		{{Key: "$unwind", Value: bson.D{{Key: "path", Value: "$location"}, {Key: "preserveNullAndEmptyArrays", Value: true}}}},
 		{{Key: "$unwind", Value: bson.D{{Key: "path", Value: "$department"}, {Key: "preserveNullAndEmptyArrays", Value: true}}}},
 
-		{{Key: "$sort", Value: bson.D{{"created_at", -1}}}},
+		{{Key: "$sort", Value: bson.D{{Key: "createdAt", Value: -1}}}},
 	}
 
 	cursor, err := collection.Aggregate(ctx, pipeline)
@@ -352,7 +354,7 @@ func ListBudgetRecords(pageDto *dto.ListBudgetRecordsDto) (interface{}, error) {
 		filter["placeId"] = bson.M{"$in": placeObjectIDs}
 	}
 
-	if len(pageDto.Date) > 0 {
+	if len(pageDto.Date) == 2 {
 		filter["budgetFrom"] = bson.M{
 			"$gte": pageDto.Date[0],
 			"$lte": pageDto.Date[1],
@@ -439,7 +441,6 @@ func ListBudgetRecords(pageDto *dto.ListBudgetRecordsDto) (interface{}, error) {
 }
 
 func getRandom10Digit() string {
-	rand.Seed(time.Now().UnixNano())
 	num := 1000000000 + rand.Int63n(9000000000) // ensure 10 digits
 	return fmt.Sprintf("%d", num)
 }
@@ -451,6 +452,7 @@ func GetBudgetSummary() (interface{}, error) {
 	defer cancel()
 
 	pipeline := mongo.Pipeline{
+		{{Key: "$match", Value: bson.D{{Key: "status", Value: 1}}}},
 		{{Key: "$group", Value: bson.D{
 			{Key: "_id", Value: bson.D{
 				{Key: "year", Value: bson.D{{Key: "$year", Value: "$budgetFrom"}}},
