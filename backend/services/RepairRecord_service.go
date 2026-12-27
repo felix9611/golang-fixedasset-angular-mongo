@@ -160,6 +160,8 @@ func UpdateRepairRecord(record *models.RepairRecords) (interface{}, error) {
 		return gin.H{"error": "Oooops! This record has been removed!"}, nil
 	} else {
 		record.UpdatedAt = time.Now()
+		record.Status = existingRecord.Status
+
 		res, err := collection.UpdateOne(ctx, filter, bson.M{
 			"$set": record,
 		})
@@ -235,31 +237,33 @@ func ListRepairRecordsWithFilter(dataReq *dto.RepairRecordPageReqDTO) (interface
 	}
 
 	if len(dataReq.TypeIds) > 0 {
-		objectTypeIds := make([]primitive.ObjectID, len(dataReq.TypeIds))
+		/* objectTypeIds := make([]primitive.ObjectID, len(dataReq.TypeIds))
 		for i, t := range dataReq.TypeIds {
 			id, _ := primitive.ObjectIDFromHex(t)
 			objectTypeIds[i] = id
-		}
-		assetMatch["typeId"] = bson.M{"$in": objectTypeIds}
+		} */
+		assetMatch["typeId"] = bson.M{"$in": dataReq.TypeIds}
 	}
 
 	if len(dataReq.DeptIds) > 0 {
-		objectDeptIds := make([]primitive.ObjectID, len(dataReq.DeptIds))
+		/* objectDeptIds := make([]primitive.ObjectID, len(dataReq.DeptIds))
 		for i, d := range dataReq.DeptIds {
 			id, _ := primitive.ObjectIDFromHex(d)
 			objectDeptIds[i] = id
-		}
-		assetMatch["deptId"] = bson.M{"$in": objectDeptIds}
+		} */
+		assetMatch["deptId"] = bson.M{"$in": dataReq.DeptIds}
 	}
 
 	if len(dataReq.PlaceIds) > 0 {
-		objectPlaceIds := make([]primitive.ObjectID, len(dataReq.PlaceIds))
+		/* objectPlaceIds := make([]primitive.ObjectID, len(dataReq.PlaceIds))
 		for i, p := range dataReq.PlaceIds {
 			id, _ := primitive.ObjectIDFromHex(p)
 			objectPlaceIds[i] = id
-		}
-		assetMatch["placeId"] = bson.M{"$in": objectPlaceIds}
+		} */
+		assetMatch["placeId"] = bson.M{"$in": dataReq.PlaceIds}
 	}
+
+	hasAssetFilter := dataReq.AssetCode != "" || len(dataReq.TypeIds) > 0 || len(dataReq.DeptIds) > 0 || len(dataReq.PlaceIds) > 0
 
 	pipeline := mongo.Pipeline{
 		bson.D{{Key: "$match", Value: finalFilter}},
@@ -279,7 +283,14 @@ func ListRepairRecordsWithFilter(dataReq *dto.RepairRecordPageReqDTO) (interface
 				bson.D{{Key: "$lookup", Value: bson.D{
 					{Key: "from", Value: "locations"},
 					{Key: "let", Value: bson.D{
-						{Key: "placeIdStr", Value: bson.D{{Key: "$toObjectId", Value: "$placeId"}}},
+						{Key: "placeIdStr", Value: bson.D{
+							{Key: "$convert", Value: bson.D{
+								{Key: "input", Value: "$placeId"},
+								{Key: "to", Value: "objectId"},
+								{Key: "onError", Value: nil},
+								{Key: "onNull", Value: nil},
+							}},
+						}},
 					}},
 					{Key: "pipeline", Value: mongo.Pipeline{
 						bson.D{{Key: "$match", Value: bson.D{
@@ -293,7 +304,14 @@ func ListRepairRecordsWithFilter(dataReq *dto.RepairRecordPageReqDTO) (interface
 				bson.D{{Key: "$lookup", Value: bson.D{
 					{Key: "from", Value: "departments"},
 					{Key: "let", Value: bson.D{
-						{Key: "deptIdStr", Value: bson.D{{Key: "$toObjectId", Value: "$deptId"}}},
+						{Key: "deptIdStr", Value: bson.D{
+							{Key: "$convert", Value: bson.D{
+								{Key: "input", Value: "$deptId"},
+								{Key: "to", Value: "objectId"},
+								{Key: "onError", Value: nil},
+								{Key: "onNull", Value: nil},
+							}},
+						}},
 					}},
 					{Key: "pipeline", Value: mongo.Pipeline{
 						bson.D{{Key: "$match", Value: bson.D{
@@ -307,7 +325,14 @@ func ListRepairRecordsWithFilter(dataReq *dto.RepairRecordPageReqDTO) (interface
 				bson.D{{Key: "$lookup", Value: bson.D{
 					{Key: "from", Value: "asset_types"},
 					{Key: "let", Value: bson.D{
-						{Key: "typeIdStr", Value: bson.D{{Key: "$toObjectId", Value: "$typeId"}}},
+						{Key: "typeIdStr", Value: bson.D{
+							{Key: "$convert", Value: bson.D{
+								{Key: "input", Value: "$typeId"},
+								{Key: "to", Value: "objectId"},
+								{Key: "onError", Value: nil},
+								{Key: "onNull", Value: nil},
+							}},
+						}},
 					}},
 					{Key: "pipeline", Value: mongo.Pipeline{
 						bson.D{{Key: "$match", Value: bson.D{
@@ -325,13 +350,14 @@ func ListRepairRecordsWithFilter(dataReq *dto.RepairRecordPageReqDTO) (interface
 			}},
 			{Key: "as", Value: "assetlist"},
 		}}},
-		bson.D{{Key: "$unwind", Value: bson.M{"path": "$assetlist", "preserveNullAndEmptyArrays": true}}},
+		bson.D{{Key: "$unwind", Value: bson.M{"path": "$assetlist", "preserveNullAndEmptyArrays": !hasAssetFilter}}},
 	}
 
 	cursor, err := collection.Aggregate(ctx, pipeline)
 	if err != nil {
 		return nil, err
 	}
+	defer cursor.Close(ctx)
 
 	var FinalResults []bson.M
 	if err := cursor.All(ctx, &FinalResults); err != nil {
@@ -352,6 +378,12 @@ func ListRepairRecordsWithFilter(dataReq *dto.RepairRecordPageReqDTO) (interface
 
 		repairRecord.AssetCode = tools.GetNestedString(item, "assetlist", "assetCode")
 		repairRecord.AssetName = tools.GetNestedString(item, "assetlist", "assetName")
+
+		if mp, ok := item["maintenancePeriod"].(bool); ok && mp {
+			repairRecord.MaintenanceReriod = "Yes"
+		} else {
+			repairRecord.MaintenanceReriod = "No"
+		}
 
 		LastResults = append(LastResults, repairRecord)
 	}
@@ -388,34 +420,36 @@ func ListRepairRecords(dataReq *dto.RepairRecordPageReqDTO) (interface{}, error)
 	}
 
 	if len(dataReq.TypeIds) > 0 {
-		objectTypeIds := make([]primitive.ObjectID, len(dataReq.TypeIds))
+		/* objectTypeIds := make([]primitive.ObjectID, len(dataReq.TypeIds))
 		for i, t := range dataReq.TypeIds {
 			id, _ := primitive.ObjectIDFromHex(t)
 			objectTypeIds[i] = id
-		}
-		assetMatch["typeId"] = bson.M{"$in": objectTypeIds}
+		} */
+		assetMatch["typeId"] = bson.M{"$in": dataReq.TypeIds}
 	}
 
 	if len(dataReq.DeptIds) > 0 {
-		objectDeptIds := make([]primitive.ObjectID, len(dataReq.DeptIds))
+		/* objectDeptIds := make([]primitive.ObjectID, len(dataReq.DeptIds))
 		for i, d := range dataReq.DeptIds {
 			id, _ := primitive.ObjectIDFromHex(d)
 			objectDeptIds[i] = id
-		}
-		assetMatch["deptId"] = bson.M{"$in": objectDeptIds}
+		} */
+		assetMatch["deptId"] = bson.M{"$in": dataReq.DeptIds}
 	}
 
 	if len(dataReq.PlaceIds) > 0 {
-		objectPlaceIds := make([]primitive.ObjectID, len(dataReq.PlaceIds))
+		/* objectPlaceIds := make([]primitive.ObjectID, len(dataReq.PlaceIds))
 		for i, p := range dataReq.PlaceIds {
 			id, _ := primitive.ObjectIDFromHex(p)
 			objectPlaceIds[i] = id
-		}
-		assetMatch["placeId"] = bson.M{"$in": objectPlaceIds}
+		} */
+		assetMatch["placeId"] = bson.M{"$in": dataReq.PlaceIds}
 	}
 
 	skip := int64((dataReq.Page - 1) * dataReq.Limit)
 	limit := int64(dataReq.Limit)
+
+	hasAssetFilter := dataReq.AssetCode != "" || len(dataReq.TypeIds) > 0 || len(dataReq.DeptIds) > 0 || len(dataReq.PlaceIds) > 0
 
 	pipeline := mongo.Pipeline{
 		bson.D{{Key: "$match", Value: finalFilter}},
@@ -435,7 +469,14 @@ func ListRepairRecords(dataReq *dto.RepairRecordPageReqDTO) (interface{}, error)
 				bson.D{{Key: "$lookup", Value: bson.D{
 					{Key: "from", Value: "locations"},
 					{Key: "let", Value: bson.D{
-						{Key: "placeIdStr", Value: bson.D{{Key: "$toObjectId", Value: "$placeId"}}},
+						{Key: "placeIdStr", Value: bson.D{
+							{Key: "$convert", Value: bson.D{
+								{Key: "input", Value: "$placeId"},
+								{Key: "to", Value: "objectId"},
+								{Key: "onError", Value: nil},
+								{Key: "onNull", Value: nil},
+							}},
+						}},
 					}},
 					{Key: "pipeline", Value: mongo.Pipeline{
 						bson.D{{Key: "$match", Value: bson.D{
@@ -449,7 +490,14 @@ func ListRepairRecords(dataReq *dto.RepairRecordPageReqDTO) (interface{}, error)
 				bson.D{{Key: "$lookup", Value: bson.D{
 					{Key: "from", Value: "departments"},
 					{Key: "let", Value: bson.D{
-						{Key: "deptIdStr", Value: bson.D{{Key: "$toObjectId", Value: "$deptId"}}},
+						{Key: "deptIdStr", Value: bson.D{
+							{Key: "$convert", Value: bson.D{
+								{Key: "input", Value: "$deptId"},
+								{Key: "to", Value: "objectId"},
+								{Key: "onError", Value: nil},
+								{Key: "onNull", Value: nil},
+							}},
+						}},
 					}},
 					{Key: "pipeline", Value: mongo.Pipeline{
 						bson.D{{Key: "$match", Value: bson.D{
@@ -463,7 +511,14 @@ func ListRepairRecords(dataReq *dto.RepairRecordPageReqDTO) (interface{}, error)
 				bson.D{{Key: "$lookup", Value: bson.D{
 					{Key: "from", Value: "asset_types"},
 					{Key: "let", Value: bson.D{
-						{Key: "typeIdStr", Value: bson.D{{Key: "$toObjectId", Value: "$typeId"}}},
+						{Key: "typeIdStr", Value: bson.D{
+							{Key: "$convert", Value: bson.D{
+								{Key: "input", Value: "$typeId"},
+								{Key: "to", Value: "objectId"},
+								{Key: "onError", Value: nil},
+								{Key: "onNull", Value: nil},
+							}},
+						}},
 					}},
 					{Key: "pipeline", Value: mongo.Pipeline{
 						bson.D{{Key: "$match", Value: bson.D{
@@ -481,7 +536,7 @@ func ListRepairRecords(dataReq *dto.RepairRecordPageReqDTO) (interface{}, error)
 			}},
 			{Key: "as", Value: "assetlist"},
 		}}},
-		bson.D{{Key: "$unwind", Value: bson.M{"path": "$assetlist", "preserveNullAndEmptyArrays": true}}},
+		bson.D{{Key: "$unwind", Value: bson.M{"path": "$assetlist", "preserveNullAndEmptyArrays": !hasAssetFilter}}},
 		bson.D{{Key: "$skip", Value: skip}},
 		bson.D{{Key: "$limit", Value: limit}},
 	}
@@ -490,6 +545,9 @@ func ListRepairRecords(dataReq *dto.RepairRecordPageReqDTO) (interface{}, error)
 	if err != nil {
 		return nil, err
 	}
+
+	defer cursor.Close(ctx)
+
 	var lists []bson.M
 	if err := cursor.All(ctx, &lists); err != nil {
 		return nil, err
@@ -498,14 +556,23 @@ func ListRepairRecords(dataReq *dto.RepairRecordPageReqDTO) (interface{}, error)
 	countPipeline := mongo.Pipeline{
 		{{Key: "$match", Value: finalFilter}},
 		{{Key: "$lookup", Value: bson.M{
-			"from": "assetlists",
-			"let":  bson.M{"assetIdStr": bson.M{"$toObjectId": "$assetId"}},
+			"from": "asset_lists",
+			"let": bson.M{
+				"assetIdStr": bson.M{
+					"$convert": bson.M{
+						"input":   "$assetId",
+						"to":      "objectId",
+						"onError": nil,
+						"onNull":  nil,
+					},
+				},
+			},
 			"pipeline": mongo.Pipeline{
 				{{Key: "$match", Value: assetMatch}},
 			},
 			"as": "assetlist",
 		}}},
-		{{Key: "$unwind", Value: bson.M{"path": "$assetlist", "preserveNullAndEmptyArrays": true}}},
+		{{Key: "$unwind", Value: bson.M{"path": "$assetlist", "preserveNullAndEmptyArrays": !hasAssetFilter}}},
 		{{Key: "$count", Value: "total"}},
 	}
 
@@ -513,6 +580,7 @@ func ListRepairRecords(dataReq *dto.RepairRecordPageReqDTO) (interface{}, error)
 	if err != nil {
 		return nil, err
 	}
+	defer cursorTotal.Close(ctx)
 
 	var totalRes []bson.M
 	if err := cursorTotal.All(ctx, &totalRes); err != nil {
