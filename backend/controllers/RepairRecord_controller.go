@@ -12,6 +12,13 @@ import (
 )
 
 func CreateRepairRecord(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
 	var record models.RepairRecords
 
 	if err := c.ShouldBindJSON(&record); err != nil {
@@ -29,6 +36,13 @@ func CreateRepairRecord(c *gin.Context) {
 }
 
 func ListPageRepairRecordsWithFilter(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
 	var pageDto dto.RepairRecordPageReqDTO
 	if err := c.ShouldBindJSON(&pageDto); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -45,6 +59,13 @@ func ListPageRepairRecordsWithFilter(c *gin.Context) {
 }
 
 func ListPageRepairRecords(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
 	var pageDto dto.RepairRecordPageReqDTO
 	if err := c.ShouldBindJSON(&pageDto); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -61,6 +82,13 @@ func ListPageRepairRecords(c *gin.Context) {
 }
 
 func GetOneRepairRecord(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
 	id := c.Param("id")
 
 	result, err := services.GetOneRepairRecord(id)
@@ -73,6 +101,13 @@ func GetOneRepairRecord(c *gin.Context) {
 }
 
 func UpdateRepairRecord(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
 	var record models.RepairRecords
 	if err := c.ShouldBindJSON(&record); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
