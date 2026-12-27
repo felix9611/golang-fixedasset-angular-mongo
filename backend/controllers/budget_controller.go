@@ -157,6 +157,12 @@ func ListPageBudgetRecordsWithFilter(c *gin.Context) {
 // @Success      200      {object}  dto.BudgetSummary
 // @Router      /base/budget/getBudgetSummary [get]
 func GetBudgetSummary(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
 	result, err := services.GetBudgetSummary()
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
