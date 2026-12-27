@@ -87,7 +87,7 @@ func GetOneExcelFieldMatchByCode(code string) (interface{}, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	filter := bson.M{"functionCode": code}
+	filter := bson.M{"functionCode": code, "status": 1}
 
 	var excelFieldMatch models.ExcelFieldMatchs
 	err := collection.FindOne(ctx, filter).Decode(&excelFieldMatch)
@@ -156,6 +156,7 @@ func UpdateOneExcelFieldMatch(data *models.ExcelFieldMatchs) (interface{}, error
 		CreateActionRecord("Excel Field Match Update", "POST", "Excel Field Match", data, "Failed")
 		return gin.H{"error": "This Excel Field Match record was voided!"}, nil
 	} else {
+		data.Status = excelFieldMatch.Status
 		data.UpdatedAt = time.Now()
 		result, err := collection.UpdateOne(ctx, filter, bson.M{"$set": data})
 		if err != nil {
@@ -185,7 +186,7 @@ func ExcelFieldMatchListAndPage(pageDto dto.ExcelFieldMatchPageDto) (interface{}
 	filter := bson.M{"status": 1}
 
 	if pageDto.Name != "" {
-		filter["FunctionNam"] = bson.M{"$regex": pageDto.Name, "$options": "i"}
+		filter["functionName"] = bson.M{"$regex": pageDto.Name, "$options": "i"}
 	}
 
 	if pageDto.Type != "" {
@@ -200,12 +201,12 @@ func ExcelFieldMatchListAndPage(pageDto dto.ExcelFieldMatchPageDto) (interface{}
 	findOptions := options.Find()
 	findOptions.SetSkip(int64(skip))
 	findOptions.SetLimit(int64(limit))
-	findOptions.SetSort(bson.D{{"created_at", -1}})
+	findOptions.SetSort(bson.D{{Key: "createdAt", Value: -1}})
 	cursor, err := collection.Find(ctx, filter, findOptions)
-
 	if err != nil {
 		return nil, err
 	}
+	defer cursor.Close(ctx)
 
 	var excelFieldMatchs []models.ExcelFieldMatchs
 	for cursor.Next(ctx) {
@@ -215,6 +216,9 @@ func ExcelFieldMatchListAndPage(pageDto dto.ExcelFieldMatchPageDto) (interface{}
 			return nil, err
 		}
 		excelFieldMatchs = append(excelFieldMatchs, excelFieldMatch)
+	}
+	if err := cursor.Err(); err != nil {
+		return nil, err
 	}
 
 	return gin.H{"lists": excelFieldMatchs, "total": count, "page": pageDto.Page, "limit": pageDto.Limit}, nil
