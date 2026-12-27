@@ -21,7 +21,7 @@ type AuthUser struct {
 	DeptIds    []primitive.ObjectID `json:"deptIds"`
 	SuperAdmin bool                 `json:"superAdmin"`
 	Manager    bool                 `json:"manager"`
-	ID         primitive.ObjectID   `json:"id"`
+	ID         primitive.ObjectID   `json:"_id"`
 }
 
 func AuthPayloadFunc() func(data interface{}) jwt.MapClaims {
@@ -72,7 +72,13 @@ func LoginAuthenticator() func(c *gin.Context) (interface{}, error) {
 
 		ipAddress := loginVals.IpAddress
 		rayId := ""
-		if os.Getenv("PROD") == "YES" {
+
+		PROD_key := os.Getenv("PROD")
+		if PROD_key == "" {
+			return nil, errors.New("PROD is not configured")
+		}
+
+		if PROD_key == "YES" {
 			ipAddress = c.GetHeader("CF-Connecting-IP")
 			rayId = c.GetHeader("CF-Ray")
 		}
@@ -121,7 +127,7 @@ func LoginAuthenticator() func(c *gin.Context) (interface{}, error) {
 
 		hashedPassword := tools.HashPassword(password, tools.Salt)
 		user, err := services.GetUserByUsername(userID)
-		if err != nil || user.Status != 1 {
+		if err != nil || user == nil || user.ID == nil || user.Status != 1 {
 			return nil, jwt.ErrFailedAuthentication
 		}
 
@@ -145,9 +151,12 @@ func LoginAuthenticator() func(c *gin.Context) (interface{}, error) {
 
 func Authorizator() func(data interface{}, c *gin.Context) bool {
 	return func(data interface{}, c *gin.Context) bool {
-		v := data.(*AuthUser)
-		user, err := services.GetUserByUsername(v.Username) // 🔁
-		if err != nil || user.Status != 1 {
+		v, ok := data.(*AuthUser)
+		if !ok || v == nil {
+			return false
+		}
+		user, err := services.GetUserByUsername(v.Username)
+		if err != nil || user == nil || user.Status != 1 {
 			return false
 		}
 		return true
