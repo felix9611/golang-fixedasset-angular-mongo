@@ -53,7 +53,11 @@ func CreateSysUser(user *models.SysUsers) (interface{}, error) {
 			user.UpdatedAt = time.Now()
 		}
 
-		user.Password = tools.HashPassword(preset_password, tools.Salt)
+		hashedPwd, err := tools.HashPassword(preset_password)
+		if err != nil {
+			return nil, err
+		}
+		user.Password = hashedPwd
 
 		if len(user.Roles) == 0 {
 			user.Roles = []primitive.ObjectID{}
@@ -251,9 +255,13 @@ func UpdateUserPassword(Username string, NewPassword string) (interface{}, error
 	}
 
 	if user.Status == 1 {
+		hashedPwd, err := tools.HashPassword(NewPassword)
+		if err != nil {
+			return nil, err
+		}
 		result, err := collection.UpdateOne(ctx, filter, bson.M{
 			"$set": bson.M{
-				"password":  tools.HashPassword(NewPassword, tools.Salt),
+				"password":  hashedPwd,
 				"updatedAt": time.Now(),
 			},
 		})
