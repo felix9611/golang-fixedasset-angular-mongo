@@ -72,7 +72,7 @@ func CreateWriteOff(data dto.CreateWriteOffRecrod) (interface{}, error) {
 
 	err = assetCollection.FindOne(assetCtx, bson.M{"_id": assetObjectID}).Decode(&assetItem)
 	if err != nil {
-		return gin.H{"error": "Fail to load asset data!"}, nil
+		return nil, err
 	}
 
 	if assetItem.Status == 0 {
@@ -106,7 +106,7 @@ func CreateWriteOff(data dto.CreateWriteOffRecrod) (interface{}, error) {
 
 		updateResult, err := WriteOffInactiveAsset(data.AssetId)
 		if err != nil {
-			return gin.H{"error": "Fail to load asset data!"}, nil
+			return nil, err
 		}
 		if updateResult == nil {
 			return gin.H{"error": "Fail to update asset data!"}, nil
@@ -114,7 +114,7 @@ func CreateWriteOff(data dto.CreateWriteOffRecrod) (interface{}, error) {
 
 		addResult, err := CreateInvRecord(assetItem.AssetCode, data.LastPlaceId, "")
 		if err != nil {
-			return gin.H{"error": "Error from inventory data!"}, nil
+			return nil, err
 		}
 		if addResult == nil {
 			return gin.H{"error": "Fail to add inventory data!"}, nil
