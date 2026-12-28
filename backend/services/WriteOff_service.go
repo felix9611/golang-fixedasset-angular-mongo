@@ -70,7 +70,10 @@ func CreateWriteOff(data dto.CreateWriteOffRecrod) (interface{}, error) {
 		return nil, err
 	}
 
-	_ = assetCollection.FindOne(assetCtx, bson.M{"_id": assetObjectID}).Decode(&assetItem)
+	err = assetCollection.FindOne(assetCtx, bson.M{"_id": assetObjectID}).Decode(&assetItem)
+	if err != nil {
+		return gin.H{"error": "Fail to load asset data!"}, nil
+	}
 
 	if assetItem.Status == 0 {
 		CreateActionRecord("Write Off Create", "POST", "Write Off", data, "Failed")
@@ -101,9 +104,21 @@ func CreateWriteOff(data dto.CreateWriteOffRecrod) (interface{}, error) {
 			"updatedAt":      time.Now(),
 		}
 
-		WriteOffInactiveAsset(data.AssetId)
+		updateResult, err := WriteOffInactiveAsset(data.AssetId)
+		if err != nil {
+			return gin.H{"error": "Fail to load asset data!"}, nil
+		}
+		if updateResult == nil {
+			return gin.H{"error": "Fail to update asset data!"}, nil
+		}
 
-		CreateInvRecord(assetItem.AssetCode, data.LastPlaceId, "")
+		addResult, err := CreateInvRecord(assetItem.AssetCode, data.LastPlaceId, "")
+		if err != nil {
+			return gin.H{"error": "Error from inventory data!"}, nil
+		}
+		if addResult == nil {
+			return gin.H{"error": "Fail to add inventory data!"}, nil
+		}
 
 		collection := config.GetCollection("write_offs")
 
