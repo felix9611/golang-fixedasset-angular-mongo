@@ -144,7 +144,7 @@ func ListAssetItemsWithFilter(c *gin.Context) {
 			for _, id := range req.DeptIds {
 				deptId, err := primitive.ObjectIDFromHex(id)
 				if err != nil {
-					c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid Location ID"})
+					c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid departmrnt ID"})
 					return
 				}
 				if !slices.Contains(allowedDeptIds, deptId) {
@@ -156,7 +156,7 @@ func ListAssetItemsWithFilter(c *gin.Context) {
 			}
 		} else {
 			req.DeptIds = make([]string, len(user.DeptIds))
-			for i, deptId := range user.PlaceIds {
+			for i, deptId := range user.DeptIds {
 				req.DeptIds[i] = deptId.Hex()
 			}
 		}
@@ -238,7 +238,7 @@ func ListAssetItems(c *gin.Context) {
 			for _, id := range req.DeptIds {
 				deptId, err := primitive.ObjectIDFromHex(id)
 				if err != nil {
-					c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid Location ID"})
+					c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid department ID"})
 					return
 				}
 				if !slices.Contains(allowedDeptIds, deptId) {
@@ -250,7 +250,7 @@ func ListAssetItems(c *gin.Context) {
 			}
 		} else {
 			req.DeptIds = make([]string, len(user.DeptIds))
-			for i, deptId := range user.PlaceIds {
+			for i, deptId := range user.DeptIds {
 				req.DeptIds[i] = deptId.Hex()
 			}
 		}
@@ -312,21 +312,13 @@ func GetOneAssetItem(c *gin.Context) {
 	}
 
 	if !user.SuperAdmin {
-		assetData, ok := assetItem.(gin.H)
+		assetData, ok := assetItem.(*models.AssetLists)
 		if !ok {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get stock take form"})
+			c.JSON(http.StatusOK, assetItem)
 			return
 		}
-
-		placeId, placeOk := assetData["placeId"].(string)
-		deptId, deptOk := assetData["deptId"].(string)
-		if !placeOk || !deptOk {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get asset data"})
-			return
-		}
-
-		finalPlaceID, placeErr := primitive.ObjectIDFromHex(placeId)
-		finalDeptID, deptErr := primitive.ObjectIDFromHex(deptId)
+		finalPlaceID, placeErr := primitive.ObjectIDFromHex(assetData.PlaceId)
+		finalDeptID, deptErr := primitive.ObjectIDFromHex(assetData.DeptId)
 
 		if placeErr != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": placeErr.Error()})
