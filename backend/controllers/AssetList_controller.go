@@ -87,20 +87,88 @@ func CreateAssetList(c *gin.Context) {
 // @Success      200      {object}  []dto.AssetListsPureDetails
 // @Router       /asset/asset-list/filter/list [post]
 func ListAssetItemsWithFilter(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
 	var req dto.ListAssetReqDto
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	if user.SuperAdmin == true || user.Manager == true {
+		// Call the service to list the asset items
+		assetItems, err := services.ListAsseetItemsWithFilter(&req)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
 
-	// Call the service to list the asset items
-	assetItems, err := services.ListAsseetItemsWithFilter(&req)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
+		c.JSON(http.StatusOK, assetItems)
+	} else {
+		allowedPlaceIds := user.PlaceIds
+		allowedDeptIds := user.DeptIds
+
+		if len(allowedPlaceIds) == 0 || len(allowedDeptIds) == 0 {
+			c.JSON(http.StatusForbidden, gin.H{
+				"message": "Access denied",
+			})
+			return
+		}
+
+		if len(req.PlaceIds) > 0 {
+			for _, id := range req.PlaceIds {
+				placeID, err := primitive.ObjectIDFromHex(id)
+				if err != nil {
+					c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid Location ID"})
+					return
+				}
+				if !slices.Contains(allowedPlaceIds, placeID) {
+					c.JSON(http.StatusForbidden, gin.H{
+						"message": "Location access denied",
+					})
+					return
+				}
+			}
+		} else {
+			req.PlaceIds = make([]string, len(user.PlaceIds))
+			for i, placeID := range user.PlaceIds {
+				req.PlaceIds[i] = placeID.Hex()
+			}
+		}
+
+		if len(req.DeptIds) > 0 {
+			for _, id := range req.DeptIds {
+				deptId, err := primitive.ObjectIDFromHex(id)
+				if err != nil {
+					c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid Location ID"})
+					return
+				}
+				if !slices.Contains(allowedDeptIds, deptId) {
+					c.JSON(http.StatusForbidden, gin.H{
+						"message": "Department access denied",
+					})
+					return
+				}
+			}
+		} else {
+			req.DeptIds = make([]string, len(user.DeptIds))
+			for i, deptId := range user.PlaceIds {
+				req.DeptIds[i] = deptId.Hex()
+			}
+		}
+
+		assetItems, err := services.ListAsseetItemsWithFilter(&req)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+
+		c.JSON(http.StatusOK, assetItems)
 	}
-
-	c.JSON(http.StatusOK, assetItems)
 }
 
 // @Summary      List Asset Items
@@ -111,21 +179,90 @@ func ListAssetItemsWithFilter(c *gin.Context) {
 // @Param        request  body      []dto.ListAssetReqDto true  "Asset List Request Body"
 // @Success      200      {object}  []dto.AssetListList
 // @Router       /asset/asset-list/list [post]
+
 func ListAssetItems(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
 	var req dto.ListAssetReqDto
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	if user.SuperAdmin == true || user.Manager == true {
+		// Call the service to list the asset items
+		assetItems, err := services.ListAssetItems(&req)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
 
-	// Call the service to list the asset items
-	assetItems, err := services.ListAssetItems(&req)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
+		c.JSON(http.StatusOK, assetItems)
+	} else {
+		allowedPlaceIds := user.PlaceIds
+		allowedDeptIds := user.DeptIds
+
+		if len(allowedPlaceIds) == 0 || len(allowedDeptIds) == 0 {
+			c.JSON(http.StatusForbidden, gin.H{
+				"message": "Access denied",
+			})
+			return
+		}
+
+		if len(req.PlaceIds) > 0 {
+			for _, id := range req.PlaceIds {
+				placeID, err := primitive.ObjectIDFromHex(id)
+				if err != nil {
+					c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid Location ID"})
+					return
+				}
+				if !slices.Contains(allowedPlaceIds, placeID) {
+					c.JSON(http.StatusForbidden, gin.H{
+						"message": "Location access denied",
+					})
+					return
+				}
+			}
+		} else {
+			req.PlaceIds = make([]string, len(user.PlaceIds))
+			for i, placeID := range user.PlaceIds {
+				req.PlaceIds[i] = placeID.Hex()
+			}
+		}
+
+		if len(req.DeptIds) > 0 {
+			for _, id := range req.DeptIds {
+				deptId, err := primitive.ObjectIDFromHex(id)
+				if err != nil {
+					c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid Location ID"})
+					return
+				}
+				if !slices.Contains(allowedDeptIds, deptId) {
+					c.JSON(http.StatusForbidden, gin.H{
+						"message": "Department access denied",
+					})
+					return
+				}
+			}
+		} else {
+			req.DeptIds = make([]string, len(user.DeptIds))
+			for i, deptId := range user.PlaceIds {
+				req.DeptIds[i] = deptId.Hex()
+			}
+		}
+
+		assetItems, err := services.ListAssetItems(&req)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+
+		c.JSON(http.StatusOK, assetItems)
 	}
-
-	c.JSON(http.StatusOK, assetItems)
 }
 
 // @Summary      List All Asset Items
@@ -136,7 +273,6 @@ func ListAssetItems(c *gin.Context) {
 // @Success      200      {object}  []models.AssetLists
 // @Router       /asset/asset-list/list-all [get]
 func ListAllAssetItems(c *gin.Context) {
-
 	// Call the service to list the asset items
 	assetItems, err := services.ListAllAssetItems()
 	if err != nil {
@@ -156,14 +292,67 @@ func ListAllAssetItems(c *gin.Context) {
 // @Success      200      {object}  models.AssetLists
 // @Router       /base/asset-list/one/{id} [get]
 func GetOneAssetItem(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
 	id := c.Param("id")
+	if id == "" {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Must have id params!"})
+		return
+	}
+
 	assetItem, err := services.GetOneAssetItemByID(id)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
+	if !user.SuperAdmin {
+		assetData, ok := assetItem.(gin.H)
+		if !ok {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get stock take form"})
+			return
+		}
+
+		placeId, placeOk := assetData["placeId"].(string)
+		deptId, deptOk := assetData["deptId"].(string)
+		if !placeOk || !deptOk {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get asset data"})
+			return
+		}
+
+		finalPlaceID, placeErr := primitive.ObjectIDFromHex(placeId)
+		finalDeptID, deptErr := primitive.ObjectIDFromHex(deptId)
+
+		if placeErr != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": placeErr.Error()})
+			return
+		}
+		if deptErr != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": deptErr.Error()})
+			return
+		}
+		if !slices.Contains(user.PlaceIds, finalPlaceID) {
+			c.JSON(403, gin.H{
+				"error": "Location access denied",
+			})
+			return
+		}
+
+		if !slices.Contains(user.DeptIds, finalDeptID) {
+			c.JSON(403, gin.H{
+				"error": "Department access denied",
+			})
+			return
+		}
+	}
+
 	c.JSON(http.StatusOK, assetItem)
+
 }
 
 // @Summary      Get one asset record by code
@@ -259,20 +448,34 @@ func UpdateAssetItem(c *gin.Context) {
 // @Success      200      {object}	[]string
 // @Router       /asset/asset-list/chart-query-date [post]
 func QueryAssetDataByDataType(c *gin.Context) {
-	var req dto.DashboardReqDto
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
 		return
 	}
 
-	// Call the service to query asset data
-	assetData, err := services.QueryMakerForData(&req)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+	if user.SuperAdmin == true || user.Manager == true {
+		var req dto.DashboardReqDto
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+
+		// Call the service to query asset data
+		assetData, err := services.QueryMakerForData(&req)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+
+		c.JSON(http.StatusOK, assetData)
+	} else {
+		c.JSON(http.StatusForbidden, gin.H{
+			"message": "Access denied",
+		})
 		return
 	}
-
-	c.JSON(http.StatusOK, assetData)
 }
 
 // @Summary      Get one asset file records by id
