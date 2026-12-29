@@ -17,25 +17,25 @@ type CreateWriteOffRecrod struct {
 }
 
 type ListWriteOffReqDto struct {
-	Page      int         `json:"page"`
-	Limit     int         `json:"limit"`
-	PlaceIds  []string    `json:"placeIds"`
-	DeptIds   []string    `json:"deptIds"`
-	TypeIds   []string    `json:"typeIds"`
+	Page     int      `json:"page"`
+	Limit    int      `json:"limit"`
+	PlaceIds []string `json:"placeIds"`
+	//DeptIds   []string    `json:"deptIds"`
+	//TypeIds   []string    `json:"typeIds"`
 	DateRange []time.Time `json:"dateRange"`
 }
 
 type WriteOffPureList struct {
-	ID             primitive.ObjectID `bson:"_id,omitempty" json:"id"`
+	ID             primitive.ObjectID `bson:"_id,omitempty" json:"_id"`
 	AssetCode      string             `bson:"assetCode" json:"assetCode"`
 	AssetName      string             `bson:"assetName" json:"assetName"`
 	PurchaseDate   string             `bson:"purchaseDate" json:"purchaseDate"`
 	LastPlaceCode  string             `bson:"lastPlaceCode" json:"lastPlaceCode"`
 	LastPlaceName  string             `bson:"lastPlaceName" json:"lastPlaceName"`
 	Reason         string             `bson:"reason" json:"reason"`
-	LastDay        time.Time          `bson:"lastDay,omitempty" json:"lastDay"`
+	LastDay        string             `bson:"lastDay,omitempty" json:"lastDay"`
 	DisposalMethod string             `bson:"disposalMethod" json:"disposalMethod"`
-	RemainingValue string             `bson:"remainingValue" json:"remainingValue"`
+	RemainingValue float64            `bson:"remainingValue" json:"remainingValue"`
 	Status         int                `bson:"status" json:"status"`
 	CreatedAt      time.Time          `bson:"createdAt,omitempty" json:"createdAt"`
 	UpdatedAt      time.Time          `bson:"updatedAt,omitempty" json:"updatedAt"`

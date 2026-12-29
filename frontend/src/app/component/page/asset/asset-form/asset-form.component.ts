@@ -26,6 +26,7 @@ import { FileViewComponent } from '../../../components/file-view-dialog/file-vie
 import { findMenuItem } from '../../../tool-function'
 import { UserStoreService } from '../../../../../state/user.service'
 import { FilterListApi, ListOption } from '../../../components/filter-list/filter-list.component'
+// import { UploadComponentComponent } from '../../../components/upload-component/upload-component.component'
 
 @Component({
     // selector: 'app-footer',
@@ -50,7 +51,7 @@ import { FilterListApi, ListOption } from '../../../components/filter-list/filte
         NzIconModule,
         NzModalModule,
         FileViewComponent,
-        FilterListApi,
+        FilterListApi
     ],
     templateUrl: './asset-form.component.html',
     styleUrl: './asset-form.component.css',
@@ -71,10 +72,10 @@ export class AssetFormComponent implements OnInit {
             const answer = findMenuItem(data, 'Asset List', 'asset-lists')
             this.userRightInside = {
                 read: answer?.read ?? false,
-                write: answer.write ?? false,
-                update: answer.update ?? false,
-                delete: answer.delete ?? false,
-                upload: answer.upload ?? false
+                write: answer?.write ?? false,
+                update: answer?.update ?? false,
+                delete: answer?.delete ?? false,
+                upload: answer?.upload ?? false
                  // keep default value
             }
         })
@@ -103,7 +104,7 @@ export class AssetFormComponent implements OnInit {
     private changeEvent$ = new Subject<NzUploadChangeParam>()
 
     editForm: AssetFormDto = {
-        id: '',
+        _id: '',
         assetCode: '',
         assetName: '',
         unit: '',
@@ -156,6 +157,193 @@ export class AssetFormComponent implements OnInit {
         })
     }
 
+    /* new filter field */
+    assetTypeTotal: number = 0
+    assetTypes: any = []
+    assetTypeOptions: ListOption[] = [];
+    assetTypeSearchForm: any = {
+        typeCode: '',
+        typeName: '',
+        page: 1,
+        limit: 10
+    }
+    loadAssetTypeLists = async (
+        url: string,
+        body: Record<string, unknown>,
+     ): Promise<ListOption[]> => {
+        const payload = {
+          ...this.assetTypeSearchForm,
+          ...body,
+        }
+    
+        try {
+            const res = await postApiWithAuth(url, payload);
+        
+            this.assetTypes = res.lists ?? [];
+            this.assetTypeTotal = res.total ?? 0;
+        
+            this.assetTypeOptions = this.assetTypes.map((a: any) => ({
+                value: a._id,
+                label: `${a.typeCode} - ${a.typeName}`,
+            }));
+    
+          return this.assetTypeOptions;
+        } catch (error) {
+            this.message.error('API request failed')
+            throw error
+        }
+    }
+
+    // Department data
+    deptTotal: number = 0
+    depts: any = []
+    deptOptions: ListOption[] = [];
+    deptSearchForm: any = {
+        deptCode: '',
+        deptName: '',
+        page: 1,
+        limit: 10
+    }
+    loadDeptLists = async (
+        url: string,
+        body: Record<string, unknown>,
+    ): Promise<ListOption[]> => {
+        const payload = {
+          ...this.deptSearchForm,
+          ...body,
+        }
+    
+        try {
+            const res = await postApiWithAuth(url, payload)
+        
+            this.depts = res.lists ?? []
+            this.deptTotal = res.total ?? 0
+        
+            this.deptOptions = this.depts.map((a: any) => ({
+                value: a._id,
+                label: `${a.deptCode} - ${a.deptName}`,
+            }));
+        
+            return this.deptOptions
+        } catch (error) {
+            this.message.error('API request failed')
+            throw error
+        }
+    }
+
+    // Location data
+    placeTotal: number = 0
+    places: any = []
+    placeOptions: ListOption[] = [];
+    placeSearchForm: any = {
+        placeCode: '',
+        placeName: '',
+        page: 1,
+        limit: 10
+    }
+    loadPlaceLists = async (
+        url: string,
+        body: Record<string, unknown>,
+    ): Promise<ListOption[]> => {
+        const payload = {
+          ...this.placeSearchForm,
+          ...body,
+        }
+    
+        try {
+            const res = await postApiWithAuth(url, payload);
+        
+            this.places = res ?? [];
+            this.placeTotal = res.length ?? 0;
+        
+            this.placeOptions = this.places.map((a: any) => ({
+                value: a._id,
+                label: `${a.placeCode} - ${a.placeName}`,
+            }))
+    
+            return this.placeOptions
+        } catch (error) {
+            this.message.error('API request failed')
+            throw error
+        }
+    }
+
+    // Vendor data
+    vendorTotal: number = 0
+    vendors: any = []
+    vendorOptions: ListOption[] = [];
+    vendorSearchForm: any = {
+        vendorCode: '',
+        vendorName: '',
+        page: 1,
+        limit: 10
+    }
+    loadVendorLists = async (
+        url: string,
+        body: Record<string, unknown>,
+    ): Promise<ListOption[]> => {
+        const payload = {
+          ...this.vendorSearchForm,
+          ...body,
+        }
+    
+        try {
+            const res = await postApiWithAuth(url, payload);
+        
+            this.vendors = res.lists ?? [];
+            this.vendorTotal = res.total ?? 0;
+        
+            this.vendorOptions = this.vendors.map((a: any) => ({
+                value: a._id,
+                label: `${a.vendorCode} - ${a.vendorName}`,
+            }));
+    
+            return this.vendorOptions;
+        } catch (error) {
+            this.message.error('API request failed')
+            throw error;
+        }
+    }
+
+    // Vendor data
+    taxListTotal: number = 0
+    taxLists: any = []
+    taxListOptions: ListOption[] = [];
+    taxListSearchForm: any = {
+        nameCode: '',
+        tax: '',
+        page: 1,
+        limit: 10
+    }
+    loadTaxListLists = async (
+        url: string,
+        body: Record<string, unknown>,
+    ): Promise<ListOption[]> => {
+        const payload = {
+          ...this.taxListSearchForm,
+          ...body,
+        }
+    
+        try {
+            const res = await postApiWithAuth(url, payload);
+        
+            this.taxLists = res ?? []
+            this.taxListTotal = res.length ?? 0
+        
+            this.taxListOptions = this.taxLists.map((x: any) => ({
+                value: x._id,
+                label: `${x.countryName} ${x.taxCode} (${Number(x.taxRate) * 100}%)`
+            }))
+    
+            return this.taxListOptions
+        } catch (error) {
+            this.message.error('API request failed')
+            throw error
+        }
+    }
+
+    /* new filter field */
+
     beforeUpload = (file: NzUploadFile, _fileList: NzUploadFile[]): Observable<boolean> =>
         new Observable((observer: Observer<boolean>) => {
         const isJpgOrPng = file.type === 'image/jpeg' || file.type === 'image/png'
@@ -186,9 +374,6 @@ export class AssetFormComponent implements OnInit {
                 this.finalFileList = this.finalFileList.filter(f => f.fileName !== event.file.originFileObj.name)
             break
         }
-        console.log(event.type)
-        console.log(this.finalFileList)
-        
     }
 
     async preAction(fileObj: any) {
@@ -200,17 +385,12 @@ export class AssetFormComponent implements OnInit {
         })
     }
 
-    dateFieldFormat(data: string) {
-        return data ? moment(data).format(`yyyy-MM-DDTHH:mm:ss`) : null
-    }
-
     async getOne() {
         const result = await getApiWithAuth(`/asset/asset-list/one/${ this.theId}`)
         if (result.error) {
             this.message.error(result.error)
-        } else if (!result.error) {
+        } else {
             this.editForm = result
-            this.editForm.assetListFiles = await getApiWithAuth(`/asset/asset-list/load-file/${this.theId}`)
 
             this.editForm.purchaseDate = this.dateFieldFormat(result.purchaseDate) || ''
             this.editForm.invoiceDate = this.dateFieldFormat(result.invoiceDate) || ''
@@ -220,8 +400,8 @@ export class AssetFormComponent implements OnInit {
         }
     }
     
-    taxInfoOnChanges(event: Event) {
-        const data = this.taxLists.find((item: any) => item.id === event)
+    taxInfoOnChanges(event: any) {
+        const data = this.taxLists.find((item: any) => item._id === event)
         this.editForm.taxInfofId = data._id
         this.editForm.taxCountryCode = data.countryCode
         this.editForm.taxCode = data.taxCode
@@ -234,7 +414,7 @@ export class AssetFormComponent implements OnInit {
 
         switch(event) {
             case true:
-                this.editForm.afterBeforeTax = Number((cost * (1 - taxRate)).toFixed(2))
+                this.editForm.afterBeforeTax = Number((cost / (1 + taxRate)).toFixed(2))
             break
             case false:
                 this.editForm.afterBeforeTax = Number((cost * (1 + taxRate)).toFixed(2))
@@ -243,27 +423,24 @@ export class AssetFormComponent implements OnInit {
     }
 
     async submitForm() {
-        const url = this.editForm.id ? '/asset/asset-list/update' : '/asset/asset-list/create'
+        const url = this.editForm._id ? '/asset/asset-list/update' : '/asset/asset-list/create'
         this.editForm.uploadAssetListFiles = this.finalFileList
 
         const res = await postApiWithAuth(url, this.editForm)
 
-        if (res.error) {
-            this.message.error(res.error)
-        } else if (!res.error) {
-            this.message.success('Save successful!')
-            if (!res.msg) {
+        if (!res.error) {
             this.message.info('Data save successfully!')
-                timer(2500).subscribe(() => {
-                    this.routeTo.navigate(['/asset-list'])
-                })
-            }
-        }    
+            timer(2500).subscribe(() => {
+                this.routeTo.navigate(['/asset-lists'])
+            })
+        } else {
+            this.message.error(res.error)
+        }
     }
 
     resetForm() {
         this.editForm = {
-            id: '',
+            _id: '',
             assetCode: '',
             assetName: '',
             unit: '',
@@ -313,190 +490,8 @@ export class AssetFormComponent implements OnInit {
     closeFileDialog() {
         this.fileDialogVisible = false
     }
-    /* new filter field */
-    assetTypeTotal: number = 0
-    assetTypes: any = []
-    assetTypeOptions: ListOption[] = [];
-    assetTypeSearchForm: any = {
-        typeCode: '',
-        typeName: '',
-        page: 1,
-        limit: 10
-    }
-    loadAssetTypeLists = async (
-        url: string,
-        body: Record<string, unknown>,
-     ): Promise<ListOption[]> => {
-        const payload = {
-          ...this.assetTypeSearchForm,
-          ...body,
-        }
-    
-        try {
-            const res = await postApiWithAuth(url, payload);
-        
-            this.assetTypes = res.lists ?? [];
-            this.assetTypeTotal = res.total ?? 0;
-        
-            this.assetTypeOptions = this.assetTypes.map((a: any) => ({
-                value: a.id,
-                label: `${a.typeCode} - ${a.typeName}`,
-            }));
-    
-          return this.assetTypeOptions;
-        } catch (error) {
-            this.message.error('API request failed')
-            throw error
-        }
-    }
 
-    // Department data
-    deptTotal: number = 0
-    depts: any = []
-    deptOptions: ListOption[] = [];
-    deptSearchForm: any = {
-        deptCode: '',
-        deptName: '',
-        page: 1,
-        limit: 10
+    dateFieldFormat(data: string) {
+        return data ? moment(data).format(`yyyy-MM-DDTHH:mm:ss`) : null
     }
-    loadDeptLists = async (
-        url: string,
-        body: Record<string, unknown>,
-    ): Promise<ListOption[]> => {
-        const payload = {
-            ...this.deptSearchForm,
-            ...body,
-        }
-    
-        try {
-            const res = await postApiWithAuth(url, payload);
-        
-            this.depts = res.data.lists ?? [];
-            this.deptTotal = res.data.total ?? 0;
-        
-            this.deptOptions = this.depts.map((a: any) => ({
-                value: a.id,
-                label: `${a.deptName}`,
-            }));
-        
-            return this.deptOptions;
-        } catch (error) {
-            this.message.error('API request failed');
-            throw error;
-        }
-    }
-
-    // Location data
-    placeTotal: number = 0
-    places: any = []
-    placeOptions: ListOption[] = [];
-    placeSearchForm: any = {
-        placeCode: '',
-        placeName: '',
-        page: 1,
-        limit: 10
-    }
-    loadPlaceLists = async (
-        url: string,
-        body: Record<string, unknown>,
-    ): Promise<ListOption[]> => {
-        const payload = {
-          ...this.placeSearchForm,
-          ...body,
-        }
-    
-        try {
-            const res = await postApiWithAuth(url, payload);
-        
-            this.places = res ?? [];
-            this.placeTotal = res.length ?? 0;
-        
-            this.placeOptions = this.places.map((a: any) => ({
-                value: a.id,
-                label: `${a.placeCode} - ${a.placeName}`,
-            }))
-    
-            return this.placeOptions
-        } catch (error) {
-            this.message.error('API request failed')
-            throw error
-        }
-    }
-
-    // Vendor data
-    vendorTotal: number = 0
-    vendors: any = []
-    vendorOptions: ListOption[] = [];
-    vendorSearchForm: any = {
-        vendorCode: '',
-        vendorName: '',
-        page: 1,
-        limit: 10
-    }
-    loadVendorLists = async (
-        url: string,
-        body: Record<string, unknown>,
-    ): Promise<ListOption[]> => {
-        const payload = {
-          ...this.vendorSearchForm,
-          ...body,
-        }
-    
-        try {
-            const res = await postApiWithAuth(url, payload);
-        
-            this.vendors = res.lists ?? [];
-            this.vendorTotal = res.total ?? 0;
-        
-            this.vendorOptions = this.vendors.map((a: any) => ({
-                value: a.id,
-                label: `${a.vendorCode} - ${a.vendorName}`,
-            }));
-    
-            return this.vendorOptions;
-        } catch (error) {
-            this.message.error('API request failed')
-            throw error;
-        }
-    }
-
-    // Vendor data
-    taxListTotal: number = 0
-    taxLists: any = []
-    taxListOptions: ListOption[] = [];
-    taxListSearchForm: any = {
-        nameCode: '',
-        tax: '',
-        page: 1,
-        limit: 10
-    }
-    loadTaxListLists = async (
-        url: string,
-        body: Record<string, unknown>,
-    ): Promise<ListOption[]> => {
-        const payload = {
-          ...this.vendorSearchForm,
-          ...body,
-        }
-    
-        try {
-            const res = await postApiWithAuth(url, payload);
-        
-            this.taxLists = res ?? []
-            this.taxListTotal = res.length ?? 0
-        
-            this.taxListOptions = this.taxLists.map((x: any) => ({
-                value: x.id,
-                label: `${x.countryName} ${x.taxCode} (${Number(x.taxRate) * 100}%)`
-            }))
-    
-            return this.taxListOptions
-        } catch (error) {
-            this.message.error('API request failed')
-            throw error
-        }
-    }
-
-    /* new filter field */
 }

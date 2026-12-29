@@ -57,7 +57,7 @@ export class AssetListAllComponent {
     superAdmin: boolean = false
 
     userRightInside: any = {
-        read: true
+        read: false
     }
 
     searchForm: any = {
@@ -75,9 +75,6 @@ export class AssetListAllComponent {
 
     ngOnInit() {
         this.loadAssetListLists()
-      //  this.loadTypeList()
-      //  this.loadDeptList()
-      //  this.loadLocationList()
     }
 
     async loadAssetListLists() {
@@ -95,7 +92,7 @@ export class AssetListAllComponent {
 
 
     dateFormat(data: string) {
-        return data ? moment(new Date(data)).format('DD-MM-YYYY HH:MM') : null
+        return data ? moment(data).format('DD-MM-YYYY HH:mm') : null
     }
 
     openEdit(id: string) {

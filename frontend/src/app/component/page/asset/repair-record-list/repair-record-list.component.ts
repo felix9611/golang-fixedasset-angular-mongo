@@ -1,7 +1,7 @@
 import { Component } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { FormsModule } from '@angular/forms'
-import { deleteApiWithAuth, getApiWithAuth, postApiWithAuth } from '../../../../../tool/httpRequest-auth'
+import { getApiWithAuth, postApiWithAuth } from '../../../../../tool/httpRequest-auth'
 import { NzTableModule } from 'ng-zorro-antd/table'
 import { NzButtonModule } from 'ng-zorro-antd/button'
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal'
@@ -56,10 +56,10 @@ export class RepairRecordListComponent {
             const answer = findMenuItem(data, 'Repair Record', 'repair-records')
             this.userRightInside = {
                 read: answer?.read ?? false,
-                write: answer.write ?? false,
-                update: answer.update ?? false,
-                delete: answer.delete ?? false,
-                upload: answer.upload ?? false
+                write: answer?.write ?? false,
+                update: answer?.update ?? false,
+                delete: answer?.delete ?? false,
+                upload: answer?.upload ?? false
                  // keep default value
             }
             this.excelFileSetting.code = answer?.excelFunctionCode ?? ''
@@ -140,6 +140,7 @@ export class RepairRecordListComponent {
         this.removeDialog = false
     }
 
+
     dateFormat(data: string) {
         return data ? moment(data).format('DD-MM-YYYY HH:mm') : null
     }
@@ -150,14 +151,13 @@ export class RepairRecordListComponent {
 
     editTitle: string = ''
     async openEdit(data: any) {
-        
-        this.editTitle = `Edit Repair Record (Code: ${data.assetlist.assetCode})`
         const id = data._id
         const getUrl = `/asset/repair-record/one/${id}`
         const res = await getApiWithAuth(getUrl)
+
         if (res.error) {
             this.message.error(res.error)
-        } else if (!res.error) {
+        } else {
             this.editForm = res
             this.okText = 'Update'
             this.editFormDialog = true
@@ -174,12 +174,12 @@ export class RepairRecordListComponent {
             
         const res = await postApiWithAuth('/asset/repair-record/update', this.editForm)
             
-        if (res.error) {
-            this.message.error(res.error)
-        } else if (!res.error) {
+        if (res.acknowledged === true) {
             this.message.info('Update successfully!')
             this.loadRepairRecordLists()
             this.closeEditDialog()
+        } else {
+            this.message.error(res.error)
         }
     }
 
@@ -188,11 +188,12 @@ export class RepairRecordListComponent {
     }
 
     async goToDelete() {
-        const res = await deleteApiWithAuth(`/asset/repair-record/void/${this.handleId}`)
+        const res = await getApiWithAuth(`/asset/repair-record/void/${this.handleId}`)
+
         if (res.error) {
             this.message.error(res.error)
-        } else if (!res.error) {
-            this.message.success('Delete successful!')
+        } else {
+            this.message.info(res.message)
             this.closeRemoveDialog()
             this.loadRepairRecordLists()
         }

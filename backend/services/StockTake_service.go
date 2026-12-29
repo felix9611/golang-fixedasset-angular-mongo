@@ -17,7 +17,7 @@ func CreateStockTakeForm(stockTakeForm *models.StockTakes) (interface{}, error) 
 
 	collection := config.GetCollection("stock_takes")
 
-	filter := bson.M{"actionName": stockTakeForm.ActionName, "actionPlaceId": stockTakeForm.ActionPlaceId}
+	filter := bson.M{"actionName": stockTakeForm.ActionName, "actionPlaceId": stockTakeForm.ActionPlaceId, "status": bson.M{"$ne": 0}}
 
 	var existingStockTakeForm models.StockTakes
 
@@ -57,7 +57,7 @@ func GetOneStockTakeFormByID(id string) (interface{}, error) {
 	}
 
 	return gin.H{
-		"id":             stockTakeForm.ID,
+		"_id":            stockTakeForm.ID,
 		"actionName":     stockTakeForm.ActionName,
 		"actionPlaceId":  stockTakeForm.ActionPlaceId,
 		"remark":         stockTakeForm.Remark,
@@ -84,7 +84,7 @@ func ListStockTakeForms(pageDto *dto.ListStockTakeDto) (interface{}, error) {
 
 	filters := bson.M{}
 
-	if pageDto.Name == "" {
+	if pageDto.Name != "" {
 		filters["actionName"] = bson.M{"$regex": pageDto.Name, "$options": "i"}
 	}
 
@@ -120,7 +120,7 @@ func ListStockTakeForms(pageDto *dto.ListStockTakeDto) (interface{}, error) {
 			},
 		}},
 		{{Key: "$unwind", Value: bson.D{{Key: "path", Value: "$location"}, {Key: "preserveNullAndEmptyArrays", Value: true}}}},
-		{{Key: "$sort", Value: bson.D{{"createdTime", -1}}}},
+		{{Key: "$sort", Value: bson.D{{Key: "createdTime", Value: -1}}}},
 		{{Key: "$skip", Value: skip}},
 		{{Key: "$limit", Value: limit}},
 	}
@@ -168,6 +168,9 @@ func UpdateStockTakeForm(updateData *models.StockTakes) (interface{}, error) {
 	case 2:
 		return gin.H{"error": "Ooooops! This stock take form has been completed! Please create a new form!"}, nil
 	default:
+		updateData.Status = existingStockTake.Status
+		updateData.CreatedBy = existingStockTake.CreatedBy
+		updateData.CreatedTime = existingStockTake.CreatedTime
 		res, err2 := collection.UpdateOne(context.Background(), bson.M{"_id": updateData.ID}, bson.M{"$set": updateData})
 		if err2 != nil {
 			return gin.H{"error": "Failed to update stock take form!"}, err2
@@ -179,6 +182,8 @@ func UpdateStockTakeForm(updateData *models.StockTakes) (interface{}, error) {
 
 func GetStockTakeItem(stockTakeId string) (interface{}, error) {
 	collection := config.GetCollection("stock_take_items")
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
 
 	objectID, err := primitive.ObjectIDFromHex(stockTakeId)
 
@@ -187,9 +192,6 @@ func GetStockTakeItem(stockTakeId string) (interface{}, error) {
 	}
 
 	filter := bson.M{"stockTakeId": objectID}
-
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
 
 	pipeline := mongo.Pipeline{
 		{{Key: "$match", Value: filter}},
@@ -316,17 +318,7 @@ func GetStockTakeItem(stockTakeId string) (interface{}, error) {
 		{{Key: "$unwind", Value: bson.D{{Key: "path", Value: "$assetlist"}, {Key: "preserveNullAndEmptyArrays", Value: true}}}},
 	}
 
-	collectionItems := config.GetCollection("stock_take_items")
-
-	cursor, err3 := collectionItems.Find(context.Background(), bson.M{"stockTakeId ": stockTakeId})
-	if err3 != nil {
-		return nil, err3
-	}
-
-	ctx, cancel = context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-
-	cursor, err = collection.Aggregate(ctx, pipeline)
+	cursor, err := collection.Aggregate(ctx, pipeline)
 	if err != nil {
 		return nil, err
 	}
@@ -341,18 +333,29 @@ func GetStockTakeItem(stockTakeId string) (interface{}, error) {
 }
 
 func StockTakeItemSubmit(stockTakeItem *models.StockTakeItems) (interface{}, error) {
-
 	collection := config.GetCollection("stock_take_items")
+	formCollection := config.GetCollection("stock_takes")
+	_, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
 
-	stockTakeItem.CheckTime = time.Now()
-
-	res, errInsert := collection.InsertOne(context.Background(), stockTakeItem)
-
-	if errInsert != nil {
-		return gin.H{"error": "Something went wrong"}, errInsert
+	var stockTakeForm models.StockTakes
+	err2 := formCollection.FindOne(context.Background(), bson.M{"_id": stockTakeItem.StockTakeId}).Decode(&stockTakeForm)
+	if err2 != nil {
+		return gin.H{"error": "Failed to get stock take form"}, err2
 	}
 
-	return res, nil
+	if stockTakeForm.Status == 1 {
+		stockTakeItem.CheckTime = time.Now()
+		res, errInsert := collection.InsertOne(context.Background(), stockTakeItem)
+
+		if errInsert != nil {
+			return gin.H{"error": "Something went wrong"}, errInsert
+		}
+
+		return res, nil
+	} else {
+		return gin.H{"error": "This stock take form has been finish or voided!"}, nil
+	}
 }
 
 func FinishOrVoidStockTakeForm(_id string, status int, username string) (interface{}, error) {
@@ -363,7 +366,7 @@ func FinishOrVoidStockTakeForm(_id string, status int, username string) (interfa
 		return nil, err
 	}
 
-	filter := bson.M{"_id": objectID, "status": 1}
+	filter := bson.M{"_id": objectID}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -386,7 +389,7 @@ func FinishOrVoidStockTakeForm(_id string, status int, username string) (interfa
 			"status":     status,
 		}
 
-		res, err2 := collection.UpdateOne(ctx, filter, bson.M{"$set": finalData})
+		res, err2 := collection.UpdateOne(ctx, bson.M{"_id": objectID, "status": 1}, bson.M{"$set": finalData})
 		if err2 != nil {
 			return nil, err2
 		}

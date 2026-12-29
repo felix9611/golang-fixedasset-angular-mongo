@@ -2,11 +2,13 @@ package services
 
 import (
 	"context"
+	"errors"
 	"golang-fixedasset-mongo-backend/backend/config"
 	"golang-fixedasset-mongo-backend/backend/dto"
 	"golang-fixedasset-mongo-backend/backend/models"
 	"golang-fixedasset-mongo-backend/backend/tools"
-	"log"
+	"os"
+	"regexp"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -16,8 +18,6 @@ import (
 )
 
 func CreateSysUser(user *models.SysUsers) (interface{}, error) {
-	log.Printf("Insert SysUser: %+v\n", user)
-
 	filter := bson.M{"status": 1, "username": user.Username}
 
 	collection := config.GetCollection("sys_users")
@@ -32,6 +32,11 @@ func CreateSysUser(user *models.SysUsers) (interface{}, error) {
 	}
 
 	if count == 0 {
+
+		preset_password := os.Getenv("PRESET_PASSWORD")
+		if preset_password == "" {
+			return nil, errors.New("PRESET_PASSWORD is not configured")
+		}
 
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
@@ -48,9 +53,11 @@ func CreateSysUser(user *models.SysUsers) (interface{}, error) {
 			user.UpdatedAt = time.Now()
 		}
 
-		if user.Password == "" {
-			user.Password = tools.HashPassword("888888", tools.Salt)
+		hashedPwd, err := tools.HashPassword(preset_password)
+		if err != nil {
+			return nil, err
 		}
+		user.Password = hashedPwd
 
 		if len(user.Roles) == 0 {
 			user.Roles = []primitive.ObjectID{}
@@ -58,6 +65,10 @@ func CreateSysUser(user *models.SysUsers) (interface{}, error) {
 
 		if len(user.PlaceIds) == 0 {
 			user.PlaceIds = []primitive.ObjectID{}
+		}
+
+		if len(user.DeptIds) == 0 {
+			user.DeptIds = []primitive.ObjectID{}
 		}
 
 		result, err := collection.InsertOne(ctx, user)
@@ -121,8 +132,8 @@ func InactiveUserByID(id string) (interface{}, error) {
 	if user.Status == 1 {
 		result, err := collection.UpdateOne(ctx, filter, bson.M{
 			"$set": bson.M{
-				"status":     0,
-				"updated_at": time.Now(),
+				"status":    0,
+				"updatedAt": time.Now(),
 			},
 		})
 
@@ -211,7 +222,7 @@ func GetUserDetailByUsername(username string) (interface{}, error) {
 	}
 
 	last := gin.H{
-		"id":           user.ID,
+		"_id":          user.ID,
 		"username":     user.Username,
 		"email":        user.Email,
 		"avatarBase64": user.AvatarBase64,
@@ -244,9 +255,13 @@ func UpdateUserPassword(Username string, NewPassword string) (interface{}, error
 	}
 
 	if user.Status == 1 {
+		hashedPwd, err := tools.HashPassword(NewPassword)
+		if err != nil {
+			return nil, err
+		}
 		result, err := collection.UpdateOne(ctx, filter, bson.M{
 			"$set": bson.M{
-				"password":  tools.HashPassword(NewPassword, tools.Salt),
+				"password":  hashedPwd,
 				"updatedAt": time.Now(),
 			},
 		})
@@ -274,6 +289,10 @@ func SysUserList(pageDto *dto.SysUserPageDto) (interface{}, error) {
 		pageDto.Limit = 10
 	}
 
+	if pageDto.Name != "" {
+		filter["username"] = bson.M{"$regex": regexp.QuoteMeta(pageDto.Name), "$options": "i"}
+	}
+
 	if len(pageDto.DeptIds) > 0 {
 		filter["deptIds"] = bson.M{"$in": pageDto.DeptIds}
 	}
@@ -299,7 +318,7 @@ func SysUserList(pageDto *dto.SysUserPageDto) (interface{}, error) {
 	findOptions.SetProjection(bson.M{"password": 0})
 	findOptions.SetSkip(skip)
 	findOptions.SetLimit(limit)
-	findOptions.SetSort(bson.D{{Key: "created_at", Value: -1}})
+	findOptions.SetSort(bson.D{{Key: "createdAt", Value: -1}})
 
 	cursor, err := collection.Find(ctx, filter, findOptions)
 	if err != nil {
@@ -342,7 +361,7 @@ func UserUpdateAvatar(Username string, PhotoBase string) (interface{}, error) {
 		result, err := collection.UpdateOne(ctx, filter, bson.M{
 			"$set": bson.M{
 				"avatarBase64": PhotoBase,
-				"createdAt":    time.Now(),
+				"updatedAt":    time.Now(),
 			},
 		})
 

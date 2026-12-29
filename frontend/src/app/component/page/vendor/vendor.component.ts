@@ -1,7 +1,7 @@
 import { Component } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { FormsModule } from '@angular/forms'
-import { deleteApiWithAuth, getApiWithAuth, postApiWithAuth } from '../../../../tool/httpRequest-auth'
+import { getApiWithAuth, postApiWithAuth } from '../../../../tool/httpRequest-auth'
 import { NzTableModule } from 'ng-zorro-antd/table'
 import { NzButtonModule } from 'ng-zorro-antd/button'
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal'
@@ -47,34 +47,34 @@ export class VendorComponent {
         private userStoreService: UserStoreService
     ) {
     
-      this.rightSubscription = this.userStoreService.menuRole$.subscribe((data: any) => {
+        this.rightSubscription = this.userStoreService.menuRole$.subscribe((data: any) => {
             const answer = findMenuItem(data, 'Vendor', 'vendor')
             this.userRightInside = {
                 read: answer?.read ?? false,
-                write: answer.write ?? false,
-                update: answer.update ?? false,
-                delete: answer.delete ?? false,
-                upload: answer.upload ?? false
+                write: answer?.write ?? false,
+                update: answer?.update ?? false,
+                delete: answer?.delete ?? false,
+                upload: answer?.upload ?? false
                 // keep default value
             }
             this.excelFileSetting.code = answer?.excelFunctionCode ?? ''
             this.preLoadExcelSetting()
-      })
+        })
         
     }
     
     ngOnDestroy() {
-       if (this.userStoreService.menuRole$) {
-           this.rightSubscription.unsubscribe()
+        if (this.userStoreService.menuRole$) {
+            this.rightSubscription.unsubscribe()
         }
     }
 
     userRightInside: any = {
-        read: true,
-        write: true,
-        update: true,
-        delete: true,
-        upload: true
+        read: false,
+        write: false,
+        update: false,
+        delete: false,
+        upload: false
     }
 
     excelFileSetting: any = {
@@ -90,7 +90,7 @@ export class VendorComponent {
     }
 
     editForm: VendorForm = {
-        id: '',
+        _id: '',
         vendorCode: '',
         vendorName: '',
         vendorOtherName: '',
@@ -125,16 +125,32 @@ export class VendorComponent {
     }
 
     async submitForm() {
-        const url = this.editForm.id === '' ? '/base/vendor/create' : `/base/vendor/update`
+        const url = this.editForm._id === '' ? '/base/vendor/create' : `/base/vendor/update`
 
         const res = await postApiWithAuth(url, this.editForm)
 
         if (res.error) {
             this.message.error(res.error)
-        } else if (!res.error) {
+        } else if (res.matchedCount === 1 || !res.error) {
             this.message.success('Save successful!')
             this.closeDialog()
             this.loadVendorLists()
+
+            this.editForm = {
+                _id: '',
+                vendorCode: '',
+                vendorName: '',
+                vendorOtherName: '',
+                type: '',
+                email: '',
+                phone: '',
+                fax: '',
+                address: '',
+                contactPerson: '',
+                remark: '',
+            }
+
+            this.okText = 'Create'
         }
     }
 
@@ -150,16 +166,8 @@ export class VendorComponent {
 
     closeDialog() {
         this.editFormDialog = false
-    }
-
-    handleRomeve(id: string) {
-        this.handleRemoveId = id
-        this.removeDialog = true
-    }
-
-    closeRemoveDialog() {
         this.editForm = {
-            id: '',
+            _id: '',
             vendorCode: '',
             vendorName: '',
             vendorOtherName: '',
@@ -171,22 +179,28 @@ export class VendorComponent {
             contactPerson: '',
             remark: '',
         }
-        this.okText = 'Create'
+    }
+
+    handleRomeve(id: string) {
+        this.handleRemoveId = id
+        this.removeDialog = true
+    }
+
+    closeRemoveDialog() {
         this.removeDialog = false
     }
 
     async handleRemove() {
-        const url = `/base/vendor/void/${this.handleRemoveId}`
+        const url = `/base/vendor/remove/${this.handleRemoveId}`
+        const res: any = await getApiWithAuth(url)
 
-        const res: any = await deleteApiWithAuth(url)
-
-        if (res.error) {
-            this.message.error(res.error)
-        } else if (!res.error) {
-            this.message.success('Delete successful!')
-            this.closeRemoveDialog()
+        if (res.message) {
+            this.message.info(res.message)
             this.loadVendorLists()
-        }
+            this.closeRemoveDialog()
+        } else {
+            this.message.error(res.error)
+        } 
     }
 
 
@@ -198,7 +212,7 @@ export class VendorComponent {
         const res = await getApiWithAuth(`/base/vendor/one/${id}`)
         if (res.error) {
             this.message.error(res.error)
-        } else if (!res.error) {
+        } else {
             this.editForm = res
             this.okText = 'Update'
             this.showDialog()

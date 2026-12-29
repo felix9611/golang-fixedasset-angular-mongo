@@ -1,5 +1,5 @@
 export interface BudgetForm {
-    id?: string,
+    _id?: string,
     deptId: string
     placeId: string
     budgetNo?: string
@@ -10,5 +10,6 @@ export interface BudgetForm {
     budgetFrom: string
     budgetTo: string
     budgetStatus: string
-    remark?: string
+    remark: string
+    status: string
 }

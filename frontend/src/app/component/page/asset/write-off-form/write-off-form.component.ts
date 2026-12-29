@@ -21,27 +21,27 @@ import { MatButtonModule } from '@angular/material/button'
 import { MatIconModule } from '@angular/material/icon'
 import { UserStoreService } from '../../../../../state/user.service'
 import { findMenuItem } from '../../../tool-function'
-import { FilterListApi, ListOption } from '../../../components/filter-list/filter-list.component'
+import { FilterListApi, ListOption } from '../../../components/filter-list/filter-list.component';
 
 @Component({
     // selector: 'app-footer',
     standalone: true,
     imports: [
-        CommonModule, 
+        CommonModule,
         NzFormModule,
-        NzButtonModule, 
-        FormsModule, 
-        NzModalModule, 
-        NzTableModule, 
-        NzInputModule, 
+        NzButtonModule,
+        FormsModule,
+        NzModalModule,
+        NzTableModule,
+        NzInputModule,
         NzPaginationModule,
         NzSelectModule,
         NzDatePickerModule,
         NzCheckboxModule,
         NzInputNumberModule,
-        MatIconModule, 
+        MatIconModule,
         MatButtonModule,
-        FilterListApi,
+        FilterListApi
     ],
     templateUrl: './write-off-form.component.html',
     styleUrl: './write-off-form.component.css',
@@ -59,10 +59,10 @@ export class WriteOffFormComponent implements OnInit {
             const answer = findMenuItem(data, 'Asset List', 'asset-lists')
             this.userRightInside = {
                 read: answer?.read ?? false,
-                write: answer.write ?? false,
-                update: answer.update ?? false,
-                delete: answer.delete ?? false,
-                upload: answer.upload ?? false
+                write: answer?.write ?? false,
+                update: answer?.update ?? false,
+                delete: answer?.delete ?? false,
+                upload: answer?.upload ?? false
                  // keep default value
             }
         })
@@ -95,7 +95,7 @@ export class WriteOffFormComponent implements OnInit {
     }
 
     editForm: AssetFormDto = {
-        id: '',
+        _id: '',
         assetCode: '',
         assetName: '',
         unit: '',
@@ -168,61 +168,60 @@ export class WriteOffFormComponent implements OnInit {
 
         const todayValue = (this.editForm.cost * typeData.depreciationRate) / yearGap
         this.editForm.remainingValue = todayValue
+    }
 
+    dateFieldFormat(data: string) {
+        return data ? moment(data).format(`yyyy-MM-DDTHH:mm:ss`) : null
     }
 
     async getOne() {
-        const res = await getApiWithAuth(`/asset/asset-list/one/${ this.theId}`)
-        if (res.error) {
-            this.message.error(res.error)
-        } else if (!res.error) {
-            this.editForm = res
-        }
+        const result = await getApiWithAuth(`/asset/asset-list/one/${ this.theId}`)
+        this.editForm = result
+        this.editForm.invoiceDate = this.dateFieldFormat(result.repairInvoiceDate) || ''
+        this.editForm.voucherUsedDate = this.dateFieldFormat(result.voucherUsedDate) || ''
+        this.editForm.maintenancePeriodStart = this.dateFieldFormat(result.maintenancePeriodStart) || ''
+        this.editForm.maintenancePeriodEnd = this.dateFieldFormat(result.maintenancePeriodEnd) || ''
     }
 
     typeLists: any[] = []
     async loadTypeList() {
-        const res = await getApiWithAuth('/asset/type/all')
-        this.typeLists = res.datas
+        this.typeLists = await getApiWithAuth('/asset/type/getAll')
+        this.dataCal()
     }
-    
+
     deptLists: any[] = []
     async loadDeptList() {
         if (this.superAdmin === true) {
-            const res = await getApiWithAuth('/sys/department/all')
-            this.deptLists = res.data
+            this.deptLists = await getApiWithAuth('/sys/department/getAll')
         }
     }
 
     placeLists: any[] = []
     async loadLocationList() {
         if (this.superAdmin === true) {
-            const res = await getApiWithAuth('/base/location/all')
-            this.placeLists = res.data
+            this.placeLists = await getApiWithAuth('/base/location/getAll')
         }
     }
 
     vendorLists: any[] = []
     async loadVendorList() {
-        this.vendorLists = await getApiWithAuth('/base/vendor/all')
+        this.vendorLists = await getApiWithAuth('/base/vendor/getAll')
     }
 
     typeCodeList: any[] = []
     async loadCodeTypeList() {
-        const res = await getApiWithAuth('/base/code-type/get-type/WriteOff')
-        this.typeCodeList = res.datas
+        this.typeCodeList = await getApiWithAuth('/base/code-type/get-type/WriteOff')
     }
 
     backTo() {
-        this.routeTo.navigate(['/asset-list'])
+        this.routeTo.navigate(['/asset-lists'])
     }
 
     removeDialog: boolean = false
 
-
     async goToWriteOff() {
         const finalForm = {
-            assetId: this.editForm.id,
+            assetId: this.editForm._id,
             lastPlaceId: this.editForm.placeId,
             reason: this.editForm.reason,
             lastDay: this.editForm.lastDay,
@@ -232,8 +231,8 @@ export class WriteOffFormComponent implements OnInit {
 
         const res = await postApiWithAuth('/asset/write-off/create', finalForm)
         
-        if (res.InsertedID) {
-            this.message.info("Voided successfully!")
+        if (res.finish === true) {
+            this.message.info(res.message)
             timer(2500).subscribe(() => {
                 this.backTo()
             })
@@ -257,7 +256,12 @@ export class WriteOffFormComponent implements OnInit {
         const yearGap = event.getFullYear() - oldDate.getFullYear()
         this.editForm.yearNumber = yearGap
 
-        const todayValue = (this.editForm.cost * typeData.depreciationRate) / yearGap
+        let todayValue = 0
+        if (yearGap > 0) {
+            todayValue = (this.editForm.cost * typeData.depreciationRate) / yearGap
+        } else {
+            todayValue = (this.editForm.cost * typeData.depreciationRate)
+        }
         this.editForm.remainingValue = todayValue
     }
 
@@ -290,7 +294,7 @@ export class WriteOffFormComponent implements OnInit {
             this.assetTypeTotal = res.total ?? 0;
         
             this.assetTypeOptions = this.assetTypes.map((a: any) => ({
-                value: a.id,
+                value: a._id,
                 label: `${a.typeCode} - ${a.typeName}`,
             }));
     
@@ -323,11 +327,11 @@ export class WriteOffFormComponent implements OnInit {
         try {
             const res = await postApiWithAuth(url, payload)
         
-            this.depts = res.data.lists ?? []
-            this.deptTotal = res.data.total ?? 0
+            this.depts = res.lists ?? []
+            this.deptTotal = res.total ?? 0
         
             this.deptOptions = this.depts.map((a: any) => ({
-                value: a.id,
+                value: a._id,
                 label: `${a.deptCode} - ${a.deptName}`,
             }));
         
@@ -364,7 +368,7 @@ export class WriteOffFormComponent implements OnInit {
             this.placeTotal = res.length ?? 0;
         
             this.placeOptions = this.places.map((a: any) => ({
-                value: a.id,
+                value: a._id,
                 label: `${a.placeCode} - ${a.placeName}`,
             }))
     
@@ -401,7 +405,7 @@ export class WriteOffFormComponent implements OnInit {
             this.vendorTotal = res.total ?? 0;
         
             this.vendorOptions = this.vendors.map((a: any) => ({
-                value: a.id,
+                value: a._id,
                 label: `${a.vendorCode} - ${a.vendorName}`,
             }));
     

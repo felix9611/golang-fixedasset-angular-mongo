@@ -20,23 +20,21 @@ export class UserStoreService {
         username: '',
         accessToken: '',
         avatarBase64: '',
-        deptIds: [],
-        department: [],
         roles: [],
         roleLists: [],
-        email: '', 
+        email: '',
         loginRecords: [],
-        manager: false,
-        superAdmin: false,
         placeIds: [],
         locations: [],
+        deptIds: [],
+        department: [],
     }
     private userMenu: any[] = []
     private userMenuRole: any[] = []
     private tokenSubject = new BehaviorSubject<string>(this.accessToken)
     private userSubject = new BehaviorSubject<UserInfo>(this.initialState)
     private menuSubject = new BehaviorSubject<any[]>(this.userMenu)
-    private menuRoleSubject = new BehaviorSubject<any[]>(this.userMenu)
+    private menuRoleSubject = new BehaviorSubject<any[]>(this.userMenuRole)
     user$ = this.userSubject.asObservable()
     token$ = this.tokenSubject.asObservable()
     menu$ = this.menuSubject.asObservable()
@@ -52,13 +50,8 @@ export class UserStoreService {
 
     async isAuthenticated(): Promise<boolean> {
         const token = this.getAccessToken()
-        const check = await this.verifyToken()
-        if (check) {
-            return !!token // Returns true if token exists
-        } else {
-            this.router.navigate(['/login'])
-            return false
-        }
+        if (!token) return false
+        return await this.verifyToken()
     }
 
     setAccessToken(token: string): void {
@@ -97,10 +90,11 @@ export class UserStoreService {
             locations: [],
             deptIds: [],
             department: [],
+
         })
         this.menuSubject.next([])
         this.menuRoleSubject.next([])
-        localStorage.clear()
+        this.localStorageService.removeItem('accessToken')
         this.tokenSubject.next('')
         this.toLoginPage()
     }
@@ -110,37 +104,57 @@ export class UserStoreService {
     }
 
     async loadUserInfo() {
-        const data = await getApiWithAuth('/auth/user-profile')
-        this.setUser(data.data)
+        try {
+            const data = await getApiWithAuth('/auth/user-profile')
+            if (data && !data.error && data._id) {
+                this.setUser(data)
+            }
+        } catch {
+            this.setUser(this.initialState)
+        }
     }
 
     async verifyToken(): Promise<boolean> {
-        const result: { username: string } = await getApiWithAuth('/auth/verify-token')
-        if (result && result.username !== '') {
-            return true
-        } else {
+        try {
+            const result: { username?: string } = await getApiWithAuth('/auth/verify-token')
+            return typeof result?.username === 'string' && result.username.length > 0
+        } catch {
             return false
         }
     }
 
     async loadMenus() {
-        let menuIds: any = []
-        this.user$.subscribe(user => {
-            user.roleLists?.forEach(async (role: any) => {
-                
-                menuIds.push(...role.menuIds)
-                const data = await postApiWithAuth('/sys/menu/user/tree-menu', { ids: menuIds })
-                this.setMenu(data)
-            })
-        })
-        
+        const user = this.user
+        if (!user?.roleLists?.length) {
+            this.setMenu([])
+            return
+        }
+        const menuIds = Array.from(
+            new Set(user.roleLists.flatMap((role: any) => role.menuIds ?? []))
+        )
+        if (menuIds.length === 0) {
+            this.setMenu([])
+            return
+        }
+        try {
+            const data = await postApiWithAuth('/sys/menu/user/tree-menu', { ids: menuIds })
+            this.setMenu(Array.isArray(data) ? data : [])
+        } catch {
+            this.setMenu([])
+        }
     }
 
     async loadMenuRoles() {
-        this.user$.subscribe(async user => {
+        const user = this.user
+        if (!user?.roles?.length) {
+            this.setMenuRole([])
+            return
+        }
+        try {
             const data = await postApiWithAuth('/sys/role/list-permission', { roleIds: user.roles })
-            this.setMenuRole(data)
-        })
+            this.setMenuRole(Array.isArray(data) ? data : [])
+        } catch {
+            this.setMenuRole([])
+        }
     }
-
 }

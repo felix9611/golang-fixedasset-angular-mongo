@@ -29,7 +29,7 @@ type SysUserList struct {
 
 type SysUserUpdatePasswordDto struct {
 	Username    string `json:"username"`
-	NewPassword string `json:"newPassword"`
+	NewPassword string `json:"newPassword" binding:"required"`
 }
 
 type SysUserAvatarUpdateDto struct {
@@ -38,5 +38,5 @@ type SysUserAvatarUpdateDto struct {
 }
 
 type SysUserCreateResponseDto struct {
-	ID string `json:"id"`
+	ID string `json:"_id"`
 }

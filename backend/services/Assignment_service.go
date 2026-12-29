@@ -15,10 +15,18 @@ import (
 
 func CreateAssignment(assignment *models.Assignments, username string) (interface{}, error) {
 	collection := config.GetCollection("assignments")
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
 
 	checkStaff, err := GetOneStaffMember(assignment.StaffId.Hex())
 	if err != nil {
 		return nil, err
+	}
+
+	_, staffOk := checkStaff.(*models.StaffMembers)
+	if !staffOk {
+		CreateActionRecord("Assignment Create", "POST", "Assignment", assignment, "Failed")
+		return gin.H{"message": "Not found staff data!"}, nil
 	}
 
 	if assignment.DeptId.IsZero() || assignment.AssetId.IsZero() {
@@ -30,9 +38,28 @@ func CreateAssignment(assignment *models.Assignments, username string) (interfac
 		checkDept, deptErr := GetOneDepartment(assignment.DeptId.Hex())
 		checkAsset, assetErr := GetOneAssetItemByID(assignment.AssetId.Hex())
 
-		if deptErr != nil || assetErr != nil || checkDept == nil || checkAsset == nil {
+		_, deptOk := checkDept.(*models.Department)
+		_, assetOk := checkAsset.(*models.AssetLists)
+
+		if deptErr != nil || assetErr != nil || !deptOk || !assetOk {
 			CreateActionRecord("Assignment Create", "POST", "Assignment", assignment, "Failed")
 			return gin.H{"message": "Not found department or asset data!"}, nil
+		}
+
+		filter := bson.M{
+			"assetId": assignment.AssetId,
+			"deptId":  assignment.DeptId,
+			"staffId": assignment.StaffId,
+			"status":  1,
+		}
+
+		count, err := collection.CountDocuments(ctx, filter)
+		if err != nil {
+			return nil, err
+		}
+		if count > 0 {
+			CreateActionRecord("Assignment Create", "POST", "Assignment", assignment, "Failed")
+			return gin.H{"message": "Assignment already exists!"}, nil
 		}
 
 		assignment.AssignByUser = username
@@ -65,6 +92,12 @@ func UpdateAssignment(assignment *models.Assignments) (interface{}, error) {
 		return nil, err
 	}
 
+	_, staffOk := checkStaff.(*models.StaffMembers)
+	if !staffOk {
+		CreateActionRecord("Assignment Update", "POST", "Assignment", assignment, "Failed")
+		return gin.H{"message": "Not found staff data!"}, nil
+	}
+
 	if assignment.DeptId.IsZero() || assignment.AssetId.IsZero() {
 		CreateActionRecord("Assignment Update", "POST", "Assignment", assignment, "Failed")
 		return gin.H{"message": "Department and asset are required!"}, nil
@@ -74,18 +107,32 @@ func UpdateAssignment(assignment *models.Assignments) (interface{}, error) {
 		checkDept, deptErr := GetOneDepartment(assignment.DeptId.Hex())
 		checkAsset, assetErr := GetOneAssetItemByID(assignment.AssetId.Hex())
 
-		if deptErr != nil || assetErr != nil || checkDept == nil || checkAsset == nil {
+		_, deptOk := checkDept.(*models.Department)
+		_, assetOk := checkAsset.(*models.AssetLists)
+
+		if deptErr != nil || assetErr != nil || !deptOk || !assetOk {
 			CreateActionRecord("Assignment Update", "POST", "Assignment", assignment, "Failed")
 			return gin.H{"message": "Not found department or asset data!"}, nil
 		}
 
-		filter := bson.M{"_id": assignment.ID}
+		filter := bson.M{"_id": assignment.ID, "status": 1}
 
+		var oldData models.Assignments
+		err = collection.FindOne(ctx, filter).Decode(&oldData)
+		if err != nil || oldData.Status == 0 {
+			CreateActionRecord("Assignment Update", "POST", "Assignment", assignment, "Failed")
+			return gin.H{"message": "Assignment not found or already voided!"}, nil
+		}
+
+		assignment.Status = oldData.Status
+		if assignment.AssignByUser == "" {
+			assignment.AssignByUser = oldData.AssignByUser
+		}
 		assignment.UpdatedAt = time.Now()
 
 		result, errUpdate := collection.UpdateOne(ctx, filter, bson.M{"$set": assignment})
 		if errUpdate != nil {
-			return gin.H{"error": "Failed to Update asset"}, errUpdate
+			return gin.H{"error": "Failed to Update assignment"}, errUpdate
 		}
 
 		CreateActionRecord("Assignment Update", "POST", "Assignment", assignment, "Success")
@@ -94,7 +141,7 @@ func UpdateAssignment(assignment *models.Assignments) (interface{}, error) {
 
 	} else {
 		CreateActionRecord("Assignment Update", "POST", "Assignment", assignment, "Failed")
-		return gin.H{"message": "Cannot without user!"}, nil
+		return gin.H{"message": "Cannot without staff data!"}, nil
 	}
 }
 
@@ -119,7 +166,7 @@ func VoidOneAssignedAsset(id string) (interface{}, error) {
 
 	if assignment.Status == 0 {
 		CreateActionRecord("Assignment Void", "DELETE", "Assignment", assignment, "Failed")
-		return gin.H{"error": "This Asset Type is inactive", "void": false}, err
+		return gin.H{"error": "This assignment is inactive", "void": false}, err
 	} else {
 		assignment.Status = 0
 		assignment.UpdatedAt = time.Now()
@@ -190,35 +237,33 @@ func ListAssignedAsset(req dto.AssignedAssetReqDto, staffId string) (interface{}
 
 		// $lookup asset lists
 		{{
-			Key: "$lookup", Value: bson.M{
-				"from": "asset_lists",
-				"let": bson.M{
-					"assetIdStr": bson.M{
-						"$toObjectId": "$assetId",
-					},
-				},
-				"pipeline": bson.A{
-					bson.M{
-						"$match": bson.M{
-							"$expr": bson.M{
-								"$eq": bson.A{
-									"$_id",
-									"$$assetIdStr",
-								},
-							},
-						},
-					},
-					bson.M{
-						"$project": bson.M{
-							"_id":          0,
-							"assetCode":    1,
-							"assetName":    1,
-							"unit":         1,
-							"purchaseDate": 1,
-						},
-					},
-				},
-				"as": "assetlist",
+			Key: "$lookup", Value: bson.D{
+				{Key: "from", Value: "asset_lists"},
+				{Key: "let", Value: bson.D{
+					{Key: "assetIdStr", Value: bson.D{
+						{Key: "$convert", Value: bson.D{
+							{Key: "input", Value: "$assetId"},
+							{Key: "to", Value: "objectId"},
+							{Key: "onError", Value: nil},
+							{Key: "onNull", Value: nil},
+						}},
+					}},
+				}},
+				{Key: "pipeline", Value: mongo.Pipeline{
+					{{Key: "$match", Value: bson.D{
+						{Key: "$expr", Value: bson.D{
+							{Key: "$eq", Value: bson.A{"$_id", "$$assetIdStr"}},
+						}},
+					}}},
+					{{Key: "$project", Value: bson.D{
+						{Key: "_id", Value: 0},
+						{Key: "assetCode", Value: 1},
+						{Key: "assetName", Value: 1},
+						{Key: "unit", Value: 1},
+						{Key: "purchaseDate", Value: 1},
+					}}},
+				}},
+				{Key: "as", Value: "assetlist"},
 			},
 		}},
 

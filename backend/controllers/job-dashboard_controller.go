@@ -1,7 +1,6 @@
 package controllers
 
 import (
-	"encoding/json"
 	"golang-fixedasset-mongo-backend/backend/auth"
 	"golang-fixedasset-mongo-backend/backend/dto"
 	"golang-fixedasset-mongo-backend/backend/models"
@@ -22,10 +21,19 @@ import (
 // @Router      /tasks/create [post]
 func CreateJobBoard(c *gin.Context) {
 	value, _ := c.Get(identityKey)
-	user, ok := value.(*auth.AuthUser)
-	if !ok || user == nil {
+	authUser, ok := value.(*auth.AuthUser)
+	if !ok || authUser == nil {
 		c.JSON(401, gin.H{"error": "Invalid user"})
 		return
+	}
+	user := dto.AuthUser{
+		Username:   authUser.Username,
+		RoleIds:    authUser.RoleIds,
+		PlaceIds:   authUser.PlaceIds,
+		DeptIds:    authUser.DeptIds,
+		SuperAdmin: authUser.SuperAdmin,
+		Manager:    authUser.Manager,
+		ID:         authUser.ID.Hex(),
 	}
 
 	var task models.JobDashboard
@@ -59,17 +67,19 @@ func CreateJobBoard(c *gin.Context) {
 // @Router      /tasks/list [post]
 func ListJobBoard(c *gin.Context) {
 	value, _ := c.Get(identityKey)
-	data, err := json.Marshal(value)
-	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid user data"})
+	authUser, ok := value.(*auth.AuthUser)
+	if !ok || authUser == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
 		return
 	}
-
-	var user dto.AuthUser
-
-	if err := json.Unmarshal(data, &user); err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid user structure"})
-		return
+	user := dto.AuthUser{
+		Username:   authUser.Username,
+		RoleIds:    authUser.RoleIds,
+		PlaceIds:   authUser.PlaceIds,
+		DeptIds:    authUser.DeptIds,
+		SuperAdmin: authUser.SuperAdmin,
+		Manager:    authUser.Manager,
+		ID:         authUser.ID.Hex(),
 	}
 
 	var task dto.ListJobDashboardRequestDto
@@ -95,6 +105,13 @@ func ListJobBoard(c *gin.Context) {
 // @Success      200      {object}  models.JobDashboard
 // @Router       /tasksget-one/{id} [get]
 func GetTaskById(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	authUser, ok := value.(*auth.AuthUser)
+	if !ok || authUser == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
 	id := c.Param("id")
 	result, err := services.GetTaskById(id)
 	if err != nil {
@@ -114,17 +131,19 @@ func GetTaskById(c *gin.Context) {
 // @Router      /tasks/update [post]
 func UpdateTaskById(c *gin.Context) {
 	value, _ := c.Get(identityKey)
-	data, err := json.Marshal(value)
-	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid user data"})
+	authUser, ok := value.(*auth.AuthUser)
+	if !ok || authUser == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
 		return
 	}
-
-	var user dto.AuthUser
-
-	if err := json.Unmarshal(data, &user); err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid user structure"})
-		return
+	user := dto.AuthUser{
+		Username:   authUser.Username,
+		RoleIds:    authUser.RoleIds,
+		PlaceIds:   authUser.PlaceIds,
+		DeptIds:    authUser.DeptIds,
+		SuperAdmin: authUser.SuperAdmin,
+		Manager:    authUser.Manager,
+		ID:         authUser.ID.Hex(),
 	}
 
 	var task models.JobDashboard
@@ -157,13 +176,20 @@ func UpdateTaskById(c *gin.Context) {
 // @Success      200      {object}  dto.GeneralUpdateInactiveResponseBody
 // @Router       /tasks/void/{id} [delete]
 func VoidTaskByID(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	authUser, ok := value.(*auth.AuthUser)
+	if !ok || authUser == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
 	id := c.Param("id")
 	result, err := services.VoidTaskById(id)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to deactivate role"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to void task"})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "Role deactivated successfully", "id": id, "data": result})
+	c.JSON(http.StatusOK, gin.H{"message": "Task voided successfully", "id": id, "data": result})
 }
 
 // @Summary      Moving one task
@@ -176,17 +202,19 @@ func VoidTaskByID(c *gin.Context) {
 // @Router      /tasks/change-status [post]
 func UpdateJobDashboardStatus(c *gin.Context) {
 	value, _ := c.Get(identityKey)
-	data, err := json.Marshal(value)
-	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid user data"})
+	authUser, ok := value.(*auth.AuthUser)
+	if !ok || authUser == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
 		return
 	}
-
-	var user dto.AuthUser
-
-	if err := json.Unmarshal(data, &user); err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid user structure"})
-		return
+	user := dto.AuthUser{
+		Username:   authUser.Username,
+		RoleIds:    authUser.RoleIds,
+		PlaceIds:   authUser.PlaceIds,
+		DeptIds:    authUser.DeptIds,
+		SuperAdmin: authUser.SuperAdmin,
+		Manager:    authUser.Manager,
+		ID:         authUser.ID.Hex(),
 	}
 
 	var task *dto.UpdateJobDashboardStatusDto
@@ -219,17 +247,19 @@ func UpdateJobDashboardStatus(c *gin.Context) {
 // @Router      /tasks/sync [post]
 func SyncJobDashboard(c *gin.Context) {
 	value, _ := c.Get(identityKey)
-	data, err := json.Marshal(value)
-	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid user data"})
+	authUser, ok := value.(*auth.AuthUser)
+	if !ok || authUser == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
 		return
 	}
-
-	var user dto.AuthUser
-
-	if err := json.Unmarshal(data, &user); err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid user structure"})
-		return
+	user := dto.AuthUser{
+		Username:   authUser.Username,
+		RoleIds:    authUser.RoleIds,
+		PlaceIds:   authUser.PlaceIds,
+		DeptIds:    authUser.DeptIds,
+		SuperAdmin: authUser.SuperAdmin,
+		Manager:    authUser.Manager,
+		ID:         authUser.ID.Hex(),
 	}
 
 	result, err := services.SyncTasks(&user)

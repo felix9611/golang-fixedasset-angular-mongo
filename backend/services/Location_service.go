@@ -17,9 +17,9 @@ import (
 
 func BatchCreateLocation(locations []models.Locations) (interface{}, error) {
 	for _, location := range locations {
-		result, _ := CreateLocation(&location)
+		_, err := CreateLocation(&location)
 
-		if result == nil {
+		if err != nil {
 			return gin.H{"error": "batch insert failed"}, nil
 		}
 	}
@@ -32,7 +32,7 @@ func CreateLocation(location *models.Locations) (interface{}, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	filter := bson.M{"status": 1, "vendorName": location.PlaceCode, "placeCode": location.PlaceName}
+	filter := bson.M{"status": 1, "placeCode": location.PlaceCode, "placeName": location.PlaceName}
 
 	count, err := collection.CountDocuments(ctx, filter)
 
@@ -136,6 +136,7 @@ func UpdateLocationById(updateData *models.Locations) (interface{}, error) {
 	}
 
 	if existingLocation.Status == 1 {
+		updateData.Status = existingLocation.Status
 		updateData.UpdatedAt = time.Now()
 
 		result, err := collection.UpdateOne(ctx, filter, bson.M{"$set": updateData})
@@ -197,10 +198,13 @@ func LocationListWithFilter(pageDto *dto.LocationPageDto, ids []primitive.Object
 
 	filter := bson.M{
 		"status": 1,
-		"$or": []bson.M{
+	}
+
+	if pageDto.Name != "" {
+		filter["$or"] = []bson.M{
 			{"placeCode": bson.M{"$regex": pageDto.Name, "$options": "i"}},
 			{"placeName": bson.M{"$regex": pageDto.Name, "$options": "i"}},
-		},
+		}
 	}
 
 	if len(ids) > 0 {
@@ -208,12 +212,12 @@ func LocationListWithFilter(pageDto *dto.LocationPageDto, ids []primitive.Object
 	}
 
 	findOptions := options.Find()
-	findOptions.SetSort(bson.D{{Key: "created_at", Value: -1}})
+	findOptions.SetSort(bson.D{{Key: "createdAt", Value: -1}})
 	cursor, err := collection.Find(ctx, filter, findOptions)
-
 	if err != nil {
 		return nil, err
 	}
+	defer cursor.Close(ctx)
 
 	var locations []models.Locations
 	for cursor.Next(ctx) {
@@ -228,7 +232,6 @@ func LocationListWithFilter(pageDto *dto.LocationPageDto, ids []primitive.Object
 		return nil, err
 	}
 
-	cursor.Close(ctx)
 	return locations, nil
 
 }
@@ -247,10 +250,13 @@ func LocationList(pageDto *dto.LocationPageDto) (interface{}, error) {
 	collection := config.GetCollection("locations")
 	filter := bson.M{
 		"status": 1,
-		"$or": []bson.M{
+	}
+
+	if pageDto.Name != "" {
+		filter["$or"] = []bson.M{
 			{"placeCode": bson.M{"$regex": pageDto.Name, "$options": "i"}},
 			{"placeName": bson.M{"$regex": pageDto.Name, "$options": "i"}},
-		},
+		}
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -265,12 +271,13 @@ func LocationList(pageDto *dto.LocationPageDto) (interface{}, error) {
 	findOptions := options.Find()
 	findOptions.SetSkip(int64(skip))
 	findOptions.SetLimit(int64(limit))
-	findOptions.SetSort(bson.D{{"created_at", -1}})
+	findOptions.SetSort(bson.D{{Key: "createdAt", Value: -1}})
 	cursor, err := collection.Find(ctx, filter, findOptions)
 
 	if err != nil {
 		return nil, err
 	}
+	defer cursor.Close(ctx)
 
 	var locations []models.Locations
 	for cursor.Next(ctx) {

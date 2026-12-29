@@ -4,6 +4,8 @@ import (
 	"golang-fixedasset-mongo-backend/backend/auth"
 	"golang-fixedasset-mongo-backend/backend/config"
 	"golang-fixedasset-mongo-backend/backend/controllers"
+	"log"
+	"os"
 	"time"
 
 	_ "golang-fixedasset-mongo-backend/backend/docs"
@@ -11,8 +13,7 @@ import (
 	jwt "github.com/appleboy/gin-jwt/v2"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
-	swaggerFiles "github.com/swaggo/files"
-	ginSwagger "github.com/swaggo/gin-swagger"
+	"github.com/joho/godotenv"
 )
 
 // @title           Asset Management API
@@ -29,10 +30,20 @@ import (
 
 // @host      localhost:6500
 func main() {
+	err := godotenv.Load()
+	if err != nil {
+		log.Println("Warning： Not found .env file")
+	}
+
 	router := gin.Default()
 
+	frontend_path := os.Getenv("ALLOW_FRONTEND")
+	if frontend_path == "" {
+		log.Fatal("ALLOW_FRONTEND is required")
+	}
+
 	router.Use(cors.New(cors.Config{
-		AllowOrigins:     []string{"http://localhost:4200", "http://localhost:4300", "http://127.0.0.1:4200", "http://127.0.0.1:4300"},
+		AllowOrigins:     []string{frontend_path},
 		AllowMethods:     []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 		AllowHeaders:     []string{"Origin", "Content-Type", "Accept", "Authorization", "X-Requested-With", "Cache-Control"},
 		ExposeHeaders:    []string{"Content-Length"},
@@ -47,10 +58,10 @@ func main() {
 		panic("JWT Middleware initialization failed: " + errAuthService.Error())
 	}
 
-	router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+	// router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
 	api := router.Group("/")
-	controllers.RegisterTongsRoutes(api)
+	// controllers.RegisterTongsRoutes(api)
 	controllers.RegisterDepartmentRoutes(api, authServiceMiddleware)
 	controllers.RegisterSysUserRoutes(api, authServiceMiddleware)
 	// example.RegisterAuthExampleRoute(api, authMiddleware)
@@ -75,5 +86,10 @@ func main() {
 	controllers.RegisterStaffMemberRoutes(api, authServiceMiddleware)
 	controllers.RegisterAssignmentRoutes(api, authServiceMiddleware)
 
-	router.Run(":6500")
+	port := os.Getenv("PORT")
+	if port == "" {
+		log.Fatal("PORT is required")
+	}
+
+	router.Run(port)
 }

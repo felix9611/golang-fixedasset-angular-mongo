@@ -21,7 +21,7 @@ type AuthUser struct {
 	DeptIds    []primitive.ObjectID `json:"deptIds"`
 	SuperAdmin bool                 `json:"superAdmin"`
 	Manager    bool                 `json:"manager"`
-	ID         primitive.ObjectID   `json:"id"`
+	ID         primitive.ObjectID   `json:"_id"`
 }
 
 func AuthPayloadFunc() func(data interface{}) jwt.MapClaims {
@@ -72,7 +72,13 @@ func LoginAuthenticator() func(c *gin.Context) (interface{}, error) {
 
 		ipAddress := loginVals.IpAddress
 		rayId := ""
-		if os.Getenv("PROD") == "YES" {
+
+		PROD_key := os.Getenv("PROD")
+		if PROD_key == "" {
+			return nil, errors.New("PROD is not configured")
+		}
+
+		if PROD_key == "YES" {
 			ipAddress = c.GetHeader("CF-Connecting-IP")
 			rayId = c.GetHeader("CF-Ray")
 		}
@@ -100,8 +106,6 @@ func LoginAuthenticator() func(c *gin.Context) (interface{}, error) {
 			}
 		}
 
-		//_, invalid := InvalidApiAddress[addr]
-
 		if blockedIpAddress ||
 			addr.IsUnspecified() ||
 			addr.IsLoopback() ||
@@ -119,35 +123,51 @@ func LoginAuthenticator() func(c *gin.Context) (interface{}, error) {
 			return nil, jwt.ErrMissingLoginValues
 		}
 
-		hashedPassword := tools.HashPassword(password, tools.Salt)
 		user, err := services.GetUserByUsername(userID)
-		if err != nil || user.Status != 1 {
+		if err != nil || user == nil || user.ID == nil || user.Status != 1 {
 			return nil, jwt.ErrFailedAuthentication
 		}
 
-		if user.Password != hashedPassword {
+		passwordValid := false
+		needUpgradeHash := false
+
+		if tools.IsBcryptHash(user.Password) {
+			passwordValid = tools.CheckPasswordHash(password, user.Password)
+		} else {
+			passwordValid = tools.CheckLegacyPassword(password, user.Password)
+			needUpgradeHash = passwordValid
+		}
+
+		if !passwordValid {
 			services.AddLoginRecord(user.Username, ipAddress, "failed", rayId)
 			return nil, jwt.ErrFailedAuthentication
-		} else {
-			services.AddLoginRecord(user.Username, ipAddress, "success", rayId)
-			return &AuthUser{
-				Username:   user.Username,
-				RoleIds:    user.Roles,
-				PlaceIds:   user.PlaceIds,
-				DeptIds:    user.DeptIds,
-				SuperAdmin: user.SuperAdmin,
-				Manager:    user.Manager,
-				ID:         *user.ID,
-			}, nil
 		}
+
+		if needUpgradeHash {
+			_, _ = services.UpdateUserPassword(user.Username, password)
+		}
+
+		services.AddLoginRecord(user.Username, ipAddress, "success", rayId)
+		return &AuthUser{
+			Username:   user.Username,
+			RoleIds:    user.Roles,
+			PlaceIds:   user.PlaceIds,
+			DeptIds:    user.DeptIds,
+			SuperAdmin: user.SuperAdmin,
+			Manager:    user.Manager,
+			ID:         *user.ID,
+		}, nil
 	}
 }
 
 func Authorizator() func(data interface{}, c *gin.Context) bool {
 	return func(data interface{}, c *gin.Context) bool {
-		v := data.(*AuthUser)
-		user, err := services.GetUserByUsername(v.Username) // 🔁
-		if err != nil || user.Status != 1 {
+		v, ok := data.(*AuthUser)
+		if !ok || v == nil {
+			return false
+		}
+		user, err := services.GetUserByUsername(v.Username)
+		if err != nil || user == nil || user.Status != 1 {
 			return false
 		}
 		return true

@@ -39,10 +39,19 @@ func BatchCreateWriteOff(datas []dto.WriteOffPureList) (interface{}, error) {
 			newData.LastPlaceId = location.ID.Hex()
 		}
 
-		/*	result, err := CreateWriteOff(&newData)
-			if err != nil {
-				return nil, err
-			} */
+		createData := dto.CreateWriteOffRecrod{
+			AssetId:        newData.AssetId,
+			LastPlaceId:    newData.LastPlaceId,
+			Reason:         newData.Reason,
+			LastDay:        newData.LastDay,
+			DisposalMethod: newData.DisposalMethod,
+			RemainingValue: newData.RemainingValue,
+		}
+
+		_, err := CreateWriteOff(createData)
+		if err != nil {
+			return nil, err
+		}
 		results = append(results, newData)
 	}
 	return results, nil
@@ -61,12 +70,23 @@ func CreateWriteOff(data dto.CreateWriteOffRecrod) (interface{}, error) {
 		return nil, err
 	}
 
-	_ = assetCollection.FindOne(assetCtx, bson.M{"_id": assetObjectID}).Decode(&assetItem)
+	err = assetCollection.FindOne(assetCtx, bson.M{"_id": assetObjectID}).Decode(&assetItem)
+	if err != nil {
+		return nil, err
+	}
 
 	if assetItem.Status == 0 {
 		CreateActionRecord("Write Off Create", "POST", "Write Off", data, "Failed")
 		return "This asset item is already written off", nil
 	} else {
+
+		location, err := GetOneLocationById(data.LastPlaceId)
+		if err != nil {
+			return gin.H{"error": "Fail to load location data!"}, nil
+		}
+		if location == nil {
+			return gin.H{"error": "No location data by this locaion id!"}, nil
+		}
 
 		if data.LastDay == "" {
 			data.LastDay = time.Now().Format("2006-01-02")
@@ -84,9 +104,21 @@ func CreateWriteOff(data dto.CreateWriteOffRecrod) (interface{}, error) {
 			"updatedAt":      time.Now(),
 		}
 
-		WriteOffInactiveAsset(data.AssetId)
+		updateResult, err := WriteOffInactiveAsset(data.AssetId)
+		if err != nil {
+			return nil, err
+		}
+		if updateResult == nil {
+			return gin.H{"error": "Fail to update asset data!"}, nil
+		}
 
-		CreateInvRecord(assetItem.AssetCode, data.LastPlaceId, "")
+		addResult, err := CreateInvRecord(assetItem.AssetCode, data.LastPlaceId, "")
+		if err != nil {
+			return nil, err
+		}
+		if addResult == nil {
+			return gin.H{"error": "Fail to add inventory data!"}, nil
+		}
 
 		collection := config.GetCollection("write_offs")
 
@@ -109,6 +141,14 @@ func ListPageWriteOffWithFilter(dataReq dto.ListWriteOffReqDto) (interface{}, er
 	collection := config.GetCollection("write_offs")
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
+
+	if dataReq.Limit < 1 {
+		return gin.H{"error": "Limit value cannot small than 1!"}, nil
+	}
+
+	if dataReq.Page < 1 {
+		return gin.H{"error": "Page value cannot small than 1!"}, nil
+	}
 
 	filters := bson.M{"status": 1}
 
@@ -219,6 +259,14 @@ func ListPageWriteOff(dataReq dto.ListWriteOffReqDto) (interface{}, error) {
 	collection := config.GetCollection("write_offs")
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
+
+	if dataReq.Limit < 1 {
+		return gin.H{"error": "Limit value cannot small than 1!"}, nil
+	}
+
+	if dataReq.Page < 1 {
+		return gin.H{"error": "Page value cannot small than 1!"}, nil
+	}
 
 	filters := bson.M{"status": 1}
 	if len(dataReq.DateRange) == 2 {

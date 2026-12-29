@@ -33,7 +33,7 @@ func CreateStaffMember(staffMember models.StaffMembers) (interface{}, error) {
 
 			res, errInsert := collection.InsertOne(context.Background(), staffMember)
 			if errInsert != nil {
-				return gin.H{"error": "Failed to create asset"}, errInsert
+				return gin.H{"error": "Failed to create staff member"}, errInsert
 			}
 
 			CreateActionRecord("Staff Member Create", "POST", "Staff Member", staffMember, "Success")
@@ -123,7 +123,7 @@ func GetOneStaffMember(id string) (interface{}, error) {
 	}
 
 	if staffMembers.Status == 0 {
-		return gin.H{"error": "This Asset Type is voided!"}, nil
+		return gin.H{"error": "This staff member is voided!"}, nil
 	} else {
 		return &staffMembers, nil
 	}
@@ -203,7 +203,7 @@ func VoidStaffMemberById(id string) (interface{}, error) {
 			return gin.H{"message": "Staff Member voided!", "void": true}, nil
 		} else {
 			CreateActionRecord("Staff Member Void", "DELETE", "Staff Member", assignment, "Failed")
-			return gin.H{"message": "Fail to void staff member, please try again!", "void": true}, nil
+			return gin.H{"message": "Fail to void staff member, please try again!", "void": false}, nil
 		}
 	} else {
 		CreateActionRecord("Staff Member Void", "DELETE", "Staff Member", assignment, "Failed")
@@ -215,6 +215,14 @@ func ListStaffMemberWithPage(req *dto.StaffMemberPageDto) (interface{}, error) {
 	collection := config.GetCollection("staff_members")
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
+
+	if req.Page < 1 {
+		req.Page = 1
+	}
+
+	if req.Limit < 1 {
+		req.Limit = 10
+	}
 
 	filters := bson.M{
 		"status": 1,

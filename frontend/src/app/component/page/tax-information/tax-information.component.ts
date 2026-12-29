@@ -1,7 +1,7 @@
 import { Component, OnChanges } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { FormsModule } from '@angular/forms'
-import { deleteApiWithAuth, getApiWithAuth, postApiWithAuth } from '../../../../tool/httpRequest-auth'
+import { getApiWithAuth, postApiWithAuth } from '../../../../tool/httpRequest-auth'
 import { NzTableModule } from 'ng-zorro-antd/table'
 import { NzButtonModule } from 'ng-zorro-antd/button'
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal'
@@ -17,7 +17,6 @@ import { NzInputNumberModule } from 'ng-zorro-antd/input-number'
 import { findMenuItem } from '../../tool-function'
 import { UserStoreService } from '../../../../state/user.service'
 import { Subscription } from 'rxjs'
-import { downloadTempExcelFile, formatJson, readExcelFile } from '../../../../tool/excel-helper'
 import { NzUploadModule } from 'ng-zorro-antd/upload'
 import { UploadDialogComponent } from '../../components/upload-dialog-component/upload-dialog-component.component'
 import { DownloadExcelTemplateComponent } from '../../components/download-template-component/download-template-component.component'
@@ -57,10 +56,10 @@ export class TaxInformationComponent {
             const answer = findMenuItem(data, 'Tax Information', 'tax-information')
             this.userRightInside = {
                 read: answer?.read ?? false,
-                write: answer.write ?? false,
-                update: answer.update ?? false,
-                delete: answer.delete ?? false,
-                upload: answer.upload ?? false
+                write: answer?.write ?? false,
+                update: answer?.update ?? false,
+                delete: answer?.delete ?? false,
+                upload: answer?.upload ?? false
                  // keep default value
             }
             this.excelFileSetting.code = answer?.excelFunctionCode ?? ''
@@ -70,16 +69,16 @@ export class TaxInformationComponent {
     }
 
     ngOnDestroy() {
-       // if (this.userStoreService.menuRole$) {
-        //    this.rightSubscription.unsubscribe()
-       // }
+        if (this.userStoreService.menuRole$) {
+            this.rightSubscription.unsubscribe()
+        }
     }
 
     userRightInside: any = {
-        read: true,
-        write: true,
-        update: true,
-        delete: true
+        read: false,
+        write: false,
+        update: false,
+        delete: false
     }
 
     searchForm: any = {
@@ -119,9 +118,6 @@ export class TaxInformationComponent {
 
     ngOnInit() {
         this.loadTaxInfoLists()
-        this.loadDeptLists()
-        this.loadPlaceLists()
-        
     }
 
     excelFileSetting: any = {
@@ -135,18 +131,9 @@ export class TaxInformationComponent {
         this.excelFieldList = res.fieldLists.map((item: any) => item.excelFieldName)
     }
 
-    async loadPlaceLists() {
-        this.placeLists = await getApiWithAuth('/base/location/getAll')
-    }
-
-    async loadDeptLists() {
-        this.deptLists = await getApiWithAuth('/base/budget/getBudgetSummary')
-    }
-
     async submitForm() {
         const url = this.editForm._id === '' ? '/base/tax-information/create' : `/base/tax-information/update`
 
-        console.log(this.editForm)
         const res = await postApiWithAuth(url, {
             ...this.editForm,
             taxRate: this.editForm.taxRate / 100,
@@ -155,7 +142,7 @@ export class TaxInformationComponent {
 
         if (res.error) {
             this.message.error(res.error)
-        } else if (!res.error) {
+        } else if (res.matchedCount === 1 || res.message) {
             this.message.success('Save successful!')
             this.closeDialog()
             this.loadTaxInfoLists()
@@ -186,7 +173,7 @@ export class TaxInformationComponent {
             importRate: 0,
             remark:  ''
         }
-        
+
         this.okText = 'Create'
         this.editFormDialog = false
     }
@@ -201,16 +188,15 @@ export class TaxInformationComponent {
     }
 
     async handleRemove() {
-        const url = `/base/tax-information/void/${this.handleRemoveId}`
+        const url = `/base/tax-information/remove/${this.handleRemoveId}`
+        const res: any = await getApiWithAuth(url)
 
-        const res: any = await deleteApiWithAuth(url)
-        
-        if (res.error) {
-            this.message.error(res.error)
-        } else if (!res.error) {
-            this.message.success('Delete successful!')
-            this.closeRemoveDialog()
+        if (res.message) {
+            this.message.info(res.message)
             this.loadTaxInfoLists()
+            this.closeRemoveDialog()
+        } else {
+            this.message.error(res.error)
         }
     }
 

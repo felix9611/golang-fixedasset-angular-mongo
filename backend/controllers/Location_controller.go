@@ -140,10 +140,10 @@ func InactiveLocationByID(c *gin.Context) {
 		id := c.Param("id")
 		result, err := services.InactiveLocationByID(id)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to deactivate role"})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to void location"})
 			return
 		}
-		c.JSON(http.StatusOK, gin.H{"message": "Role deactivated successfully", "id": id, "data": result})
+		c.JSON(http.StatusOK, gin.H{"message": "Location voided successfully", "id": id, "data": result})
 	}
 }
 

@@ -2,13 +2,12 @@ package dto
 
 import (
 	"golang-fixedasset-mongo-backend/backend/models"
-	"time"
 
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
 type AssetListsPureDetails struct {
-	ID                     primitive.ObjectID `bson:"_id,omitempty" json:"id"`
+	ID                     primitive.ObjectID `bson:"_id,omitempty" json:"_id"`
 	AssetCode              string             `bson:"assetCode" json:"assetCode"`
 	AssetName              string             `bson:"assetName" json:"assetName"`
 	Unit                   string             `bson:"unit" json:"unit"`
@@ -54,7 +53,7 @@ type AssetListsPureDetails struct {
 }
 
 type AssetListsDetails struct {
-	ID                     primitive.ObjectID `bson:"_id,omitempty" json:"id"`
+	ID                     primitive.ObjectID `bson:"_id,omitempty" json:"_id"`
 	AssetCode              string             `bson:"assetCode" json:"assetCode"`
 	AssetName              string             `bson:"assetName" json:"assetName"`
 	Unit                   string             `bson:"unit" json:"unit"`
@@ -122,10 +121,10 @@ type AssetListList struct {
 }
 
 type DashboardReqFilterDto struct {
-	TypeIds       []string    `json:"typeIds"`
-	PlaceIds      []string    `json:"placeIds"`
-	DeptIds       []string    `json:"deptIds"`
-	PurchaseDates []time.Time `json:"purchaseDates"`
+	TypeIds       []string `json:"typeIds"`
+	PlaceIds      []string `json:"placeIds"`
+	DeptIds       []string `json:"deptIds"`
+	PurchaseDates []string `json:"purchaseDates"`
 }
 
 type DashboardReqDto struct {

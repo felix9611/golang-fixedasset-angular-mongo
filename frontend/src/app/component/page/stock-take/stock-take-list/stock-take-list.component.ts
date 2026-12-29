@@ -9,7 +9,6 @@ import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal'
 import { NzInputModule } from 'ng-zorro-antd/input'
 import { NzFormModule } from 'ng-zorro-antd/form'
 import moment from 'moment'
-// import { RoleForm } from './interface'
 import { NzMessageService } from 'ng-zorro-antd/message'
 import { NzPaginationModule } from 'ng-zorro-antd/pagination'
 import { NzCheckboxModule } from 'ng-zorro-antd/checkbox'
@@ -19,52 +18,51 @@ import { findMenuItem } from '../../../tool-function'
 import { UserStoreService } from '../../../../../state/user.service'
 import { Subscription } from 'rxjs'
 import { FilterListApiSmall, ListOption } from '../../../components/filter-list-small/filter-list.component'
-import { FilterListApi } from '../../../components/filter-list/filter-list.component'
+import { FilterListApi } from '../../../components/filter-list/filter-list.component';
 
 @Component({
     standalone: true,
     imports: [
-        NzSelectModule, 
-        NzCheckboxModule, 
-        CommonModule, 
-        NzFormModule, 
-        NzButtonModule, 
-        FormsModule, 
-        NzModalModule, 
-        NzTableModule, 
-        NzInputModule, 
-        NzPaginationModule, 
-        FormsModule,
-        FilterListApiSmall,
-        FilterListApi
-    ],
+    NzSelectModule,
+    NzCheckboxModule,
+    CommonModule,
+    NzFormModule,
+    NzButtonModule,
+    FormsModule,
+    NzModalModule,
+    NzTableModule,
+    NzInputModule,
+    NzPaginationModule,
+    FormsModule,
+    FilterListApiSmall,
+    FilterListApi
+],
     templateUrl: './stock-take-list.component.html',
     styleUrl: './stock-take-list.component.css',
 })
 export class StockTakeListComponent implements OnInit {
-   private rightSubscription: Subscription
+    private rightSubscription: Subscription
    private userRightSubscription: Subscription
     constructor(
-        private routeTo: Router,
         private message: NzMessageService,
+        private routeTo: Router,
         private userStoreService: UserStoreService
     ) {
+
         this.rightSubscription = this.userStoreService.menuRole$.subscribe((data: any) => {
-           const answer = findMenuItem(data, 'Stock Take', 'stock-takes')
+            const answer = findMenuItem(data, 'Stock Take', 'stock-takes')
             this.userRightInside = {
                 read: answer?.read ?? false,
-                write: answer.write ?? false,
-                update: answer.update ?? false,
-                delete: answer.delete ?? false,
-                upload: answer.upload ?? false
+                write: answer?.write ?? false,
+                update: answer?.update ?? false,
+                delete: answer?.delete ?? false,
+                upload: answer?.upload ?? false
                  // keep default value
             }
         })
         this.userRightSubscription = this.userStoreService.user$.subscribe((data: any) => {
             this.superAdmin = data.superAdmin
-            if (data.superAdmin !== true) {
-                this.searchForm.placeIds = data.placeIds
-            }
+            this.manager = data.manager
         })
     }
 
@@ -78,17 +76,18 @@ export class StockTakeListComponent implements OnInit {
     }
 
     ngOnInit(): void {
-        this.loadLocationList()
+        // this.loadLocationList()
         this.loadStockTakeLists()
     }
 
     superAdmin: boolean = false
+    manager: boolean = false
 
     userRightInside: any = {
-        read: true,
-        write: true,
-        update: true,
-        delete: true,
+        read: false,
+        write: false,
+        update: false,
+        delete: false
     }
 
     dataLists: any[] = []
@@ -124,19 +123,11 @@ export class StockTakeListComponent implements OnInit {
         this.totals = res.total
     }
 
-    placeLists: any[] = []
-    async loadLocationList() {
-        if (this.superAdmin === true) {
-            const res = await getApiWithAuth('/base/location/all')
-            this.placeLists = res.data
-        } 
-    }
-
     async submitForm() {
-        const res = await postApiWithAuth('/asset/stock-take/create', this.editForm)
+        const res = await postApiWithAuth('/asset/stock-take/create-form', this.editForm)
         if (res.error) {
             this.message.error(res.error)
-        } else if (!res.error) {
+        } else {
             this.message.success('Save successful!')
             this.closeDialog()
             this.loadStockTakeLists()
@@ -178,26 +169,29 @@ export class StockTakeListComponent implements OnInit {
     }
 
     async finshForm() {
-        const res = await deleteApiWithAuth(`/asset/stock-take/finish/${this.handleId}`)
+        const res = await getApiWithAuth(`/asset/stock-take/finish/${this.handleId}`)
         if (res.finished) {
             this.message.success(res.message)
             this.loadStockTakeLists()
             this.closeFinishDialog()
         } else {
             this.message.error(res.error)
+            this.closeFinishDialog()
         }
     }
 
     async cancelForm() {
-        const res = await deleteApiWithAuth(`/asset/stock-take/void/${this.handleId}`)
+        const res = await getApiWithAuth(`/asset/stock-take/void/${this.handleId}`)
         if (res.finished) {
             this.message.success(res.message)
             this.loadStockTakeLists()
-            this.closeFinishDialog()
+            this.closeCancelDialog()
         } else {
             this.message.error(res.error)
+            this.closeCancelDialog()
         }
     }
+
     // Location data
     placeTotal: number = 0
     places: any = []
@@ -224,7 +218,7 @@ export class StockTakeListComponent implements OnInit {
             this.placeTotal = res.length ?? 0;
             
             this.placeOptions = this.places.map((a: any) => ({
-                value: a.id,
+                value: a._id,
                 label: `${a.placeCode}`,
             }))
         

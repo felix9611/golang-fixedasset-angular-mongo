@@ -39,70 +39,61 @@ import { FilterListApiSmall, ListOption } from '../../components/filter-list-sma
     templateUrl: './dashboard.component.html',
     styleUrl: './dashboard.component.css',
 })
-export class DashboardComponent implements OnInit {
+export class DashboardComponent {
     private rightSubscription: Subscription
+    private userRightSubscription: Subscription
     constructor(
         private message: NzMessageService,
         private userStoreService: UserStoreService
     ) {
-            this.rightSubscription = this.userStoreService.menuRole$.subscribe((data: any) => {
-                const answer = findMenuItem(data, 'Dashboard', 'dashboard')
-                this.userRightInside = {
-                    read: answer?.read ?? false
+        this.rightSubscription = this.userStoreService.menuRole$.subscribe((data: any) => {
+            const answer = findMenuItem(data, 'Dashboard', 'dashboard')
+            this.userRightInside = {
+                read: answer?.read ?? false
                      // keep default value
-                }
-            })
-                    
+            }
+        })
+
+        this.userRightSubscription = this.userStoreService.user$.subscribe((data: any) => {
+            if (!data?._id) return
+            if (!(data.superAdmin || data.manager)) {
+                this.globalFilter.deptIds = data.deptIds ?? []
+                this.globalFilter.placeIds = data.placeIds ?? []
+            }
+            this.runSearch()
+        })
     }
 
     ngOnDestroy() {
-        if (this.userStoreService.menuRole$) {
-            this.rightSubscription.unsubscribe()
-        }
+        this.rightSubscription?.unsubscribe()
+        this.userRightSubscription?.unsubscribe()
     }
-
 
     userRightInside = {
         read: false
     }
 
-    ngOnInit(): void {
-        this.getByDeptAndDateOfCosts()
-        this.getByDeptAndDateOfCount()
-        this.getByTypeAndDateOfCosts()
-        this.getByTypeAndDateOfCount()
-        this.getByPlaceAndDateOfCount()
-        this.getByPlaceAndDateOfCosts()
-        this.getByPlaceCosts()
-        this.getByTypeCosts()
-        this.getByDeptCosts()
-   //     this.getByTotalCost()
-  //      this.getByTotalCount()
-        
-    }
-
     async runSearch() {
-        await this.getByDeptAndDateOfCosts()
-        await this.getByDeptAndDateOfCount()
-        
-        await this.getByTypeAndDateOfCount()
-        await this.getByPlaceAndDateOfCount()
-        await this.getByPlaceAndDateOfCosts()
-        await this.getByTypeAndDateOfCosts()
-        await this.getByPlaceCosts()
-        await this.getByTypeCosts()
-        await this.getByDeptCosts()
-//        await this.getByTotalCost()
-  //      await this.getByTotalCount()
+        await Promise.all([
+            this.getByDeptAndDateOfCosts(),
+            this.getByDeptAndDateOfCount(),
+            this.getByTypeAndDateOfCount(),
+            this.getByPlaceAndDateOfCount(),
+            this.getByPlaceAndDateOfCosts(),
+            this.getByTypeAndDateOfCosts(),
+            this.getByPlaceCosts(),
+            this.getByTypeCosts(),
+            this.getByDeptCosts(),
+//        await this.getByTotalCost(),
+  //      await this.getByTotalCount(),
+        ])
     }
 
     globalFilter: DashboardReqFilterDto = {
-        placeIds: [],
         typeIds: [],
-        deptIds: [],
-        purchaseDates: []
+        placeIds: [],
+        deptIds: []
     }
-
     deptAndDateInCostLoading: boolean = false
     deptAndDateInCost: any = {}
     async getByDeptAndDateOfCosts() {
@@ -118,7 +109,7 @@ export class DashboardComponent implements OnInit {
         const res = await this.runQueryDate(dataQuery)
         
         this.deptAndDateInCost = {
-            data: res && res.length > 0 ? transformData(res, 'stackedColumn', true, 'deptName', 'costs', ['year', 'monthString']) : [],
+            data: transformData(res, 'stackedColumn', true, 'deptName', 'costs', ['year', 'monthString']),
             animationEnabled: true,
             axisY: {
                 title: "Amount (HKD)"
@@ -149,7 +140,7 @@ export class DashboardComponent implements OnInit {
 
         const res = await this.runQueryDate(dataQuery)
         this.deptAndDateInCount = {
-            data: res.length > 0 ? transformData(res, 'stackedColumn', true, 'deptName', 'count', ['year', 'monthString']) : [],
+            data: transformData(res, 'stackedColumn', true, 'deptName', 'count', ['year', 'monthString']),
             animationEnabled: true,
             axisY: {
                 title: "Counts"
@@ -179,7 +170,7 @@ export class DashboardComponent implements OnInit {
         }
 
         const res = await this.runQueryDate(dataQuery)
-        const finalData = res.length > 0 ? transformData(res, 'stackedColumn', true, 'typeName', 'costs', ['year', 'monthString']) : []
+        const finalData = transformData(res, 'stackedColumn', true, 'typeName', 'costs', ['year', 'monthString'])
         console.log(finalData, 'type scost')
         this.typeAndDateInCost = {
             animationEnabled: true,
@@ -214,7 +205,7 @@ export class DashboardComponent implements OnInit {
         const res = await this.runQueryDate(dataQuery)
         this.typeAndDateInCount = {
             animationEnabled: true,
-            data: res.length > 0 ? transformData(res, 'stackedColumn', true, 'typeName', 'count', ['year', 'monthString']) : [],
+            data: transformData(res, 'stackedColumn', true, 'typeName', 'count', ['year', 'monthString']),
             axisY: {
                 title: "Counts"
             },
@@ -245,7 +236,7 @@ export class DashboardComponent implements OnInit {
         const res = await this.runQueryDate(dataQuery)
         this.placeAndDateInCount = {
             animationEnabled: true,
-            data: res && res.length > 0 ? transformData(res, 'stackedColumn', true, 'placeName', 'count', ['year', 'monthString']) : [],
+            data: transformData(res, 'stackedColumn', true, 'placeName', 'count', ['year', 'monthString']),
             axisY: {
                 title: "Counts"
             },
@@ -396,6 +387,7 @@ export class DashboardComponent implements OnInit {
 
         return await postApiWithAuth('/asset/asset-list/chart-query-date', finalQuery)
     }
+
 /* new filter field */
     assetTypeTotal: number = 0
     assetTypes: any = []
@@ -422,7 +414,7 @@ export class DashboardComponent implements OnInit {
             this.assetTypeTotal = res.length ?? 0;
         
             this.assetTypeOptions = this.assetTypes.map((a: any) => ({
-                value: a.id,
+                value: a._id,
                 label: `${a.typeCode}`,
             }));
     
@@ -459,7 +451,7 @@ export class DashboardComponent implements OnInit {
             this.deptTotal = res.length ?? 0
         
             this.deptOptions = this.depts.map((a: any) => ({
-                value: a.id,
+                value: a._id,
                 label: `${a.deptCode}`,
             }));
         
@@ -496,7 +488,7 @@ export class DashboardComponent implements OnInit {
             this.placeTotal = res.length ?? 0;
         
             this.placeOptions = this.places.map((a: any) => ({
-                value: a.id,
+                value: a._id,
                 label: `${a.placeCode}`,
             }))
     

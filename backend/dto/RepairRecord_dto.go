@@ -3,13 +3,13 @@ package dto
 import "time"
 
 type RepairRecordPageReqDTO struct {
-	Page      int64    `json:"page"`
-	Limit     int64    `json:"limit"`
-	DateRange []string `json:"dateRange"`
-	AssetCode string   `json:"assetCode"`
-	DeptIds   []string `json:"deptIds"`
-	TypeIds   []string `json:"typeIds"`
-	PlaceIds  []string `json:"placeIds"`
+	Page      int64       `json:"page"`
+	Limit     int64       `json:"limit"`
+	DateRange []time.Time `json:"dateRange"`
+	AssetCode string      `json:"assetCode"`
+	DeptIds   []string    `json:"deptIds"`
+	TypeIds   []string    `json:"typeIds"`
+	PlaceIds  []string    `json:"placeIds"`
 }
 
 type RepairRecordPureList struct {

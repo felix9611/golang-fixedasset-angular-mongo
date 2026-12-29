@@ -6,7 +6,7 @@ import (
 )
 
 type AssetLists struct {
-	ID                     primitive.ObjectID `bson:"_id,omitempty" json:"id"`
+	ID                     primitive.ObjectID `bson:"_id,omitempty" json:"_id"`
 	AssetCode              string             `bson:"assetCode" json:"assetCode"`
 	AssetName              string             `bson:"assetName" json:"assetName"`
 	Unit                   string             `bson:"unit" json:"unit"`
@@ -47,7 +47,7 @@ type AssetLists struct {
 }
 
 type AssetListFiles struct {
-	ID        primitive.ObjectID `bson:"_id,omitempty" json:"id"`
+	ID        primitive.ObjectID `bson:"_id,omitempty" json:"_id"`
 	AssetId   string             `bson:"assetId" json:"assetId"`
 	FileName  string             `bson:"fileName" json:"fileName"`
 	FileType  string             `bson:"fileType" json:"fileType"`

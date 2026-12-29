@@ -1,12 +1,13 @@
 package models
 
 import (
-	"go.mongodb.org/mongo-driver/bson/primitive"
 	"time"
+
+	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
 type Tongs struct {
-	ID        primitive.ObjectID `bson:"_id,omitempty"  json:"id"`
+	ID        primitive.ObjectID `bson:"_id,omitempty"  json:"_id"`
 	Name      string             `bson:"name" json:"name"`
 	Status    int                `bson:"status" json:"status"`
 	CreatedAt time.Time          `bson:"createdAt,omitempty" json:"createdAt"`

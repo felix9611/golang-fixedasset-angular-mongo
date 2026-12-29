@@ -38,7 +38,7 @@ import { timer } from 'rxjs'
     templateUrl: './repair-record-create.component.html',
     styleUrl: './repair-record-create.component.css',
 })
-export class RepairRecordCreateComponent implements OnInit {
+export class RepairRecordCreateComponent {
     @Input() repairRecordDialog!: boolean
     @Input() handleId!: string
     @Output() repairRecordDialogChange = new EventEmitter<boolean>()
@@ -50,7 +50,7 @@ export class RepairRecordCreateComponent implements OnInit {
     ) {}
 
     editForm: AssetFormDto = {
-        id: '',
+        _id: '',
         assetCode: '',
         assetName: '',
         unit: '',
@@ -99,10 +99,6 @@ export class RepairRecordCreateComponent implements OnInit {
         this.getOne(changes['handleId'].currentValue)
     }
 
-    ngOnInit() {
-        
-    }
-
     dateFieldFormat(data: string) {
         return data ? moment(data).format(`yyyy-MM-DDTHH:mm:ss`) : ''
     }
@@ -112,17 +108,11 @@ export class RepairRecordCreateComponent implements OnInit {
        this.editForm.purchaseDate = this.dateFieldFormat(this.editForm.purchaseDate)
     }
 
-
-    backTo() {
-        this.routeTo.navigate(['/asset-list'])
-    }
-
     removeDialog: boolean = false
-
 
     async goToSave() {
         const finalForm = {
-            assetId: this.editForm.id,
+            assetId: this.editForm._id,
             repairReason: this.editForm.repairReason,
             maintenanceReriod: this.editForm.maintenanceReriod,
             maintenanceName: this.editForm.maintenanceName,
@@ -136,13 +126,13 @@ export class RepairRecordCreateComponent implements OnInit {
 
         const res = await postApiWithAuth('/asset/repair-record/create', finalForm)
         
-        if (res.InsertedID) {
-            this.message.info(res.msg)
+        if (res.finish === true) {
+            this.message.info(res.message)
             timer(2500).subscribe(() => {
                 this.closeDialog()
             })
         } else {
-            this.message.error('Save failed!')
+            this.message.error(res.error)
         }
     }
 

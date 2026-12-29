@@ -1,12 +1,13 @@
 package models
 
 import (
-	"go.mongodb.org/mongo-driver/bson/primitive"
 	"time"
+
+	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
 type Locations struct {
-	ID        primitive.ObjectID `bson:"_id,omitempty" json:"id"`
+	ID        primitive.ObjectID `bson:"_id,omitempty" json:"_id"`
 	PlaceCode string             `bson:"placeCode" json:"placeCode"`
 	PlaceName string             `bson:"placeName" json:"placeName"`
 	Remark    string             `bson:"remark" json:"remark"`

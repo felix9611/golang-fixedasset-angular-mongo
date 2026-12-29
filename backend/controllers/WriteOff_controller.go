@@ -56,19 +56,32 @@ func BatchCreateWriteOffRecord(c *gin.Context) {
 // @Success      200      {object}  dto.GeneralCreateResponseBody
 // @Router      /asset/write-off/create [post]
 func CreateWriteOffRecord(c *gin.Context) {
-	var writeOffRecordDto dto.CreateWriteOffRecrod
-	if err := c.ShouldBindJSON(&writeOffRecordDto); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
 		return
 	}
 
-	result, err := services.CreateWriteOff(writeOffRecordDto)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
+	if !user.SuperAdmin {
+		c.JSON(403, gin.H{
+			"error": "Access denied",
+		})
+	} else {
+		var writeOffRecordDto dto.CreateWriteOffRecrod
+		if err := c.ShouldBindJSON(&writeOffRecordDto); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
 
-	c.JSON(http.StatusOK, result)
+		result, err := services.CreateWriteOff(writeOffRecordDto)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+
+		c.JSON(http.StatusOK, result)
+	}
 }
 
 // @Summary      List Write Off Records
@@ -80,6 +93,13 @@ func CreateWriteOffRecord(c *gin.Context) {
 // @Success      200      {object}  dto.WriteOffList
 // @Router       /asset/write-off/list [post]
 func ListPageWriteOff(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
 	var writeOffPageDto dto.ListWriteOffReqDto
 	if err := c.ShouldBindJSON(&writeOffPageDto); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -102,6 +122,13 @@ func ListPageWriteOff(c *gin.Context) {
 // @Success      200      {object}  dto.WriteOffPureList
 // @Router       /asset/write-off/filter/list [post]
 func ListPageWriteOffWithFilter(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
 	var writeOffPageDto dto.ListWriteOffReqDto
 	if err := c.ShouldBindJSON(&writeOffPageDto); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})

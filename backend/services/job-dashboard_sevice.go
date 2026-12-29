@@ -24,7 +24,8 @@ func CreateTasks(jobDashboard *models.JobDashboard) (interface{}, error) {
 	defer cancel()
 
 	filter := bson.M{
-		"title": jobDashboard.Title,
+		"title":  jobDashboard.Title,
+		"status": bson.M{"$ne": 0},
 	}
 
 	var existingJobDashboard models.JobDashboard
@@ -48,7 +49,7 @@ func CreateTasks(jobDashboard *models.JobDashboard) (interface{}, error) {
 			return gin.H{"message": "Job Dashboard created successfully"}, nil
 		} else {
 			CreateActionRecord("Job Dashboard Create", "POST", "Job Dashboard", jobDashboard, "Failed")
-			return gin.H{"error": "Job Dashboard already exists"}, nil
+			return nil, err
 		}
 	}
 
@@ -205,10 +206,17 @@ func GetJobDashboardListQuery(req dto.ListJobDashboardRequestDto, status int, us
 				"let": bson.M{
 					"userIds": bson.M{
 						"$map": bson.M{
-							"input": "$userIds",
-							"as":    "userId",
+							"input": bson.M{
+								"$ifNull": bson.A{"$userIds", bson.A{}},
+							},
+							"as": "userId",
 							"in": bson.M{
-								"$toObjectId": "$$userId",
+								"$convert": bson.M{
+									"input":   "$$userId",
+									"to":      "objectId",
+									"onError": nil,
+									"onNull":  nil,
+								},
 							},
 						},
 					},
@@ -422,6 +430,9 @@ func UpdateTask(task *models.JobDashboard) (interface{}, error) {
 		CreateActionRecord("Job Dashboard Update", "POST", "Job Dashboard", task, "Failed")
 		return gin.H{"error": "This task is voided!"}, nil
 	} else {
+		task.Number = existingTask.Number
+		task.CreatedAt = existingTask.CreatedAt
+		task.CreatedBy = existingTask.CreatedBy
 		task.UpdatedAt = time.Now().Format("2006-01-02 15:04:05")
 		result, err := collection.UpdateOne(ctx, filter, bson.M{"$set": task})
 		if err != nil {
@@ -535,6 +546,11 @@ func SyncTasks(user *dto.AuthUser) (interface{}, error) {
 			{Key: "$match", Value: filter},
 		},
 
+		//sort
+		bson.D{
+			{Key: "$sort", Value: bson.M{"sortOrder": 1}},
+		},
+
 		//project
 		bson.D{
 			{
@@ -546,11 +562,6 @@ func SyncTasks(user *dto.AuthUser) (interface{}, error) {
 					"name":   1,
 				},
 			},
-		},
-
-		//sort
-		bson.D{
-			{Key: "$sort", Value: bson.M{"sortOrder": 1}},
 		},
 
 		//limit

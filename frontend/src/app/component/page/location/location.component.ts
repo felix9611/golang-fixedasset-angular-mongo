@@ -13,12 +13,13 @@ import { LocationForm } from './interface'
 import { NzMessageService } from 'ng-zorro-antd/message'
 import { NzPaginationModule } from 'ng-zorro-antd/pagination'
 import { UserStoreService } from '../../../../state/user.service'
+import { findMenuItem } from '../../tool-function'
+import { Subscription } from 'rxjs'
+import { downloadTempExcelFile, formatJson, readExcelFile } from '../../../../tool/excel-helper'
 import { NzUploadModule } from 'ng-zorro-antd/upload'
 import { DownloadExcelTemplateComponent } from '../../components/download-template-component/download-template-component.component'
 import { UploadDialogComponent } from '../../components/upload-dialog-component/upload-dialog-component.component'
 import { DownloadExcelDataComponent } from '../../components/download-excel-component/download-excel-data-component.component'
-import { findMenuItem } from '../../tool-function'
-import { Subscription } from 'rxjs'
 
 @Component({
     // selector: 'app-footer',
@@ -41,7 +42,7 @@ import { Subscription } from 'rxjs'
     styleUrl: './location.component.css',
 })
 export class LocationComponent {
-        private rightSubscription: Subscription
+    private rightSubscription: Subscription
         constructor(
             private message: NzMessageService,
             private userStoreService: UserStoreService
@@ -50,10 +51,10 @@ export class LocationComponent {
             const answer = findMenuItem(data, 'Location', 'location')
             this.userRightInside = {
                 read: answer?.read ?? false,
-                write: answer.write ?? false,
-                update: answer.update ?? false,
-                delete: answer.delete ?? false,
-                upload: answer.upload ?? false
+                write: answer?.write ?? false,
+                update: answer?.update ?? false,
+                delete: answer?.delete ?? false,
+                upload: answer?.upload ?? false
                 // keep default value
             }
             this.excelFileSetting.code = answer?.excelFunctionCode ?? ''
@@ -65,15 +66,15 @@ export class LocationComponent {
     ngOnDestroy() {
         if (this.userStoreService.menuRole$) {
             this.rightSubscription.unsubscribe()
-       }
+        }
     }
 
     userRightInside: any = {
-        read: true,
-        write: true,
-        update: true,
-        delete: true,
-        upload: true
+        read: false,
+        write: false,
+        update: false,
+        delete: false,
+        upload: false
     }
 
     searchForm: any = {
@@ -101,19 +102,26 @@ export class LocationComponent {
     }
 
     async submitForm() {
-        const url = this.editForm._id === '' ? '/base/location/create' : `/base/location/update`
-
-        const res = await postApiWithAuth(url, {
-            ...this.editForm,
-            ...this.editForm._id ? { _id: this.editForm._id} : {},
-        })
+        const res = await postApiWithAuth(
+            this.editForm._id ? '/base/location/update' : '/base/location/create', 
+            this.editForm
+        )
 
         if (res.error) {
             this.message.error(res.error)
-        } else if (!res.error) {
+        } else if (res.matchedCount === 1 || !res.error) {
             this.message.success('Save successful!')
             this.closeDialog()
             this.loadLocationLists()
+
+            this.editForm = {
+                _id: '',
+                placeCode: '',
+                placeName: '',
+                remark: ''
+            }
+
+            this.okText = 'Create'
         }
     }
 
@@ -128,15 +136,13 @@ export class LocationComponent {
     }
 
     closeDialog() {
+        this.editFormDialog = false
         this.editForm = {
             _id: '',
             placeCode: '',
             placeName: '',
             remark: ''
         }
-
-        this.okText = 'Create'
-        this.editFormDialog = false
     }
 
     handleRomeve(id: string) {
@@ -149,19 +155,17 @@ export class LocationComponent {
     }
 
     async handleRemove() {
-        const url = `/base/location/void/${this.handleRemoveId}`
+        const url = `/base/location/remove/${this.handleRemoveId}`
+        const res: any = await getApiWithAuth(url)
 
-        const res: any = await deleteApiWithAuth(url)
-
-        if (res.error) {
-            this.message.error(res.error)
-        } else if (!res.error) {
-            this.message.success('Delete successful!')
+        if (res.message) {
+            this.message.info(res.msg)
             this.closeRemoveDialog()
             this.loadLocationLists()
+        }  else {
+            this.message.error(res.error)
         }
     }
-
 
     dateFormat(data: string) {
         return data ? moment(data).format('DD-MM-YYYY HH:mm') : null
@@ -169,6 +173,7 @@ export class LocationComponent {
 
     async getOneData(id:string) {
         const res = await getApiWithAuth(`/base/location/one/${id}`)
+        
         if (res.error) {
             this.message.error(res.error)
         } else if (!res.error) {
@@ -189,5 +194,4 @@ export class LocationComponent {
         this.dbFieldList = res.fieldLists.map((item: any) => item.dbFieldName)
         this.excelFieldList = res.fieldLists.map((item: any) => item.excelFieldName)
     }
-
 }

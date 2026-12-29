@@ -68,6 +68,8 @@ func GetAllRoles() (interface{}, error) {
 		return nil, err
 	}
 
+	defer cursor.Close(ctx)
+
 	for cursor.Next(ctx) {
 		var role models.SysRoles
 		err := cursor.Decode(&role)
@@ -165,8 +167,8 @@ func VoidRoleById(id string) (interface{}, error) {
 
 		result, err := collection.UpdateOne(ctx, filter, bson.M{
 			"$set": bson.M{
-				"status":     0,
-				"updated_at": time.Now(),
+				"status":    0,
+				"updatedAt": time.Now(),
 			},
 		})
 
@@ -212,11 +214,14 @@ func RolesList(pageDto *dto.RolesPageDto) (interface{}, error) {
 	findOptions := options.Find()
 	findOptions.SetSkip(int64(skip))
 	findOptions.SetLimit(int64(limit))
-	findOptions.SetSort(bson.D{{"created_at", -1}})
+	findOptions.SetSort(bson.D{{Key: "createdAt", Value: -1}})
 	cursor, err := collection.Find(ctx, filter, findOptions)
 	if err != nil {
 		return nil, err
 	}
+
+	defer cursor.Close(ctx)
+
 	var roles []models.SysRoles
 	for cursor.Next(ctx) {
 		var role models.SysRoles
@@ -280,6 +285,10 @@ func HandleMenuPermission(data *dto.MenuItemPermissionBody) (interface{}, error)
 	var checkSysRole models.SysRoles
 	err = collection.FindOne(ctx, filter).Decode(&checkSysRole)
 
+	if err != nil {
+		return nil, err
+	}
+
 	if checkSysRole.Status == 1 {
 
 		checkSysRole.MenuIds = data.MenuIds
@@ -301,7 +310,6 @@ func HandleMenuPermission(data *dto.MenuItemPermissionBody) (interface{}, error)
 		CreateActionRecord("Menu Update", "UPDATE", "System Role", checkSysRole, "Failed")
 		return "Role is already voided", nil
 	}
-
 }
 
 func LoadRoleWithMenu(data *dto.RoleIdsBody) (interface{}, error) {
@@ -320,7 +328,7 @@ func LoadRoleWithMenu(data *dto.RoleIdsBody) (interface{}, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	filter := bson.D{{Key: "_id", Value: bson.D{{Key: "$in", Value: objectIDs}}}}
+	filter := bson.D{{Key: "_id", Value: bson.D{{Key: "$in", Value: objectIDs}}}, {Key: "status", Value: 1}}
 
 	pipeline := mongo.Pipeline{
 		{{Key: "$match", Value: filter}},
