@@ -287,7 +287,7 @@ func ListCodeTypeByType(typeString string) (interface{}, error) {
 		return nil, err
 	}
 
-	return gin.H{"datas": codeTypes}, nil
+	return codeTypes, nil
 }
 
 func BatchInsertCodeTypes(codeTypes []models.CodeTypes) (interface{}, error) {
