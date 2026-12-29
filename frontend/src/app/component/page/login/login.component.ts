@@ -37,8 +37,8 @@ export class LoginComponent implements OnInit{
 
         const res = await postApi('/auth/login', this.loginForm)
 
-        if (res?.accessToken) {
-            this.userStoreService.setAccessToken(res.accessToken)
+        if (res?.token) {
+            this.userStoreService.setAccessToken(res.token)
             const checkpoint = await this.userStoreService.isAuthenticated()
             if (checkpoint) {
                 /* this.userStoreService.user$.subscribe((data: any) => {
@@ -48,7 +48,7 @@ export class LoginComponent implements OnInit{
                 }) */
                 this.router.navigate(['/tasks'])
             }
-        } else if (!res.accessToken) {
+        } else if (!res.token) {
             this.message.error(res.message)
         }
     }
