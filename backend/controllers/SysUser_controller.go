@@ -86,7 +86,7 @@ func UpdateSysUserByID(c *gin.Context) {
 			return
 		}
 
-		c.JSON(http.StatusOK, gin.H{"result": result})
+		c.JSON(http.StatusOK, result)
 	}
 }
 
@@ -149,7 +149,7 @@ func InactiveUserByID(c *gin.Context) {
 			return
 		}
 
-		c.JSON(http.StatusOK, gin.H{"result": result})
+		c.JSON(http.StatusOK, result)
 	}
 }
 
@@ -224,7 +224,7 @@ func SysUserAvatarUpdate(c *gin.Context) {
 			return
 		}
 
-		c.JSON(http.StatusOK, gin.H{"result": result})
+		c.JSON(http.StatusOK, result)
 	} else {
 		c.JSON(403, gin.H{
 			"error": "Not is same one user!",
@@ -260,7 +260,7 @@ func SysUserPasswordUpdate(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"result": result})
+	c.JSON(http.StatusOK, result)
 }
 
 func RegisterSysUserRoutes(rg *gin.RouterGroup, handle *jwt.GinJWTMiddleware) {

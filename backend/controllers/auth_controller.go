@@ -68,9 +68,7 @@ func GetUserDetails(c *gin.Context) {
 		return
 	}
 
-	c.JSON(200, gin.H{
-		"data": userDetails,
-	})
+	c.JSON(200, userDetails)
 }
 
 func RegisterAuthRoute(r *gin.RouterGroup, handle *jwt.GinJWTMiddleware) {
