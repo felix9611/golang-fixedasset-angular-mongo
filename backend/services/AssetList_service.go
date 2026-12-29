@@ -255,7 +255,8 @@ func UpdateAssetItem(updateData *models.AssetLists) (interface{}, error) {
 	}
 
 	if existingAsset.Status == 1 {
-
+		updateData.AssetCode = existingAsset.AssetCode
+		updateData.CreatedAt = existingAsset.CreatedAt
 		updateData.UpdatedAt = time.Now().Format("2006-01-02 15:04:05")
 
 		if updateData.PlaceId != existingAsset.PlaceId {
