@@ -310,7 +310,6 @@ func HandleMenuPermission(data *dto.MenuItemPermissionBody) (interface{}, error)
 		CreateActionRecord("Menu Update", "UPDATE", "System Role", checkSysRole, "Failed")
 		return "Role is already voided", nil
 	}
-
 }
 
 func LoadRoleWithMenu(data *dto.RoleIdsBody) (interface{}, error) {

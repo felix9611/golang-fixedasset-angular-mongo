@@ -11,7 +11,7 @@ type SysRoles struct {
 	Name      string             `bson:"name" json:"name"`
 	Code      string             `bson:"code" json:"code"`
 	Remark    string             `bson:"remark" json:"remark"`
-	MenuIds   []any              `bson:"menuIds" json:"menuIds"`
+	MenuIds   []string           `bson:"menuIds" json:"menuIds"`
 	Read      bool               `bson:"read" json:"read"`
 	Write     bool               `bson:"write" json:"write"`
 	Delete    bool               `bson:"delete" json:"delete"`

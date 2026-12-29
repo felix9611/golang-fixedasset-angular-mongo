@@ -22,8 +22,8 @@ type RolesList struct {
 }
 
 type MenuItemPermissionBody struct {
-	MenuIds []any  `json:"menuIds"`
-	ID      string `json:"_id"`
+	MenuIds []string `json:"menuIds"`
+	ID      string   `json:"id"`
 }
 
 type RoleIdsBody struct {
