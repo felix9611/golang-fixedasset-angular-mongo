@@ -74,7 +74,7 @@ func GetUserDetails(c *gin.Context) {
 }
 
 func RegisterAuthRoute(r *gin.RouterGroup, handle *jwt.GinJWTMiddleware) {
-	r.POST("/login", handle.LoginHandler)
+	r.POST("/auth/login", handle.LoginHandler)
 	auth := r.Group("/auth", handle.MiddlewareFunc())
 	{
 		auth.GET("/refresh_token", handle.RefreshHandler)
