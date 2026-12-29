@@ -1,6 +1,5 @@
 import { Component, OnInit, ViewChild, AfterViewInit } from '@angular/core'
 import { CommonModule } from '@angular/common'
-import { RouterLink, RouterLinkActive, RouterOutlet, Router } from '@angular/router'
 import { FormsModule } from '@angular/forms'
 import { deleteApiWithAuth, getApiWithAuth, postApiWithAuth } from '../../../../tool/httpRequest-auth'
 import { NzTableModule } from 'ng-zorro-antd/table'
@@ -16,8 +15,6 @@ import { NzCheckboxModule } from 'ng-zorro-antd/checkbox'
 import { buildTreeForUI } from './function'
 import { NzFormatEmitEvent, NzTreeComponent, NzTreeModule, NzTreeNodeOptions } from 'ng-zorro-antd/tree';
 import { UserStoreService } from '../../../../state/user.service'
-import { read, write } from 'fs'
-import { update } from 'plotly.js-dist-min'
 import { findMenuItem } from '../../tool-function'
 import { Subscription } from 'rxjs'
 
@@ -51,20 +48,20 @@ export class RoleComponent implements OnInit{
             const answer = findMenuItem(data, 'Role', 'role')
             this.userRightInside = {
                 read: answer?.read ?? false,
-                write: answer.write ?? false,
-                update: answer.update ?? false,
-                delete: answer.delete ?? false
+                write: answer?.write ?? false,
+                update: answer?.update ?? false,
+                delete: answer?.delete ?? false
                  // keep default value
             }
-        })     
+        })  
         this.userSubscription = this.userStoreService.user$.subscribe((data: any) => {
             this.superAdmin = data.superAdmin
             this.manager = data.manager
-        })
+        })       
     }
     
     ngOnDestroy() {
-        if (this.userStoreService.menuRole$) {
+       if (this.userStoreService.menuRole$) {
             this.rightSubscription.unsubscribe()
         }
         if (this.userStoreService.user$) {
@@ -76,10 +73,10 @@ export class RoleComponent implements OnInit{
     manager: boolean = false
 
     userRightInside: any = {
-        read: true,
-        write: true,
-        update: true,
-        delete: true
+        read: false,
+        write: false,
+        update: false,
+        delete: false
     }
 
     searchForm: any = {
@@ -88,7 +85,7 @@ export class RoleComponent implements OnInit{
     }
 
     editForm: RoleForm = {
-        id: '',
+        _id: '',
         code: '',
         name: '',
         remark: '',
@@ -115,18 +112,18 @@ export class RoleComponent implements OnInit{
     }
 
     async submitForm() {
-        const url = this.editForm.id === '' ? '/sys/role/create' : `/sys/role/update`
+        const url = this.editForm._id === '' ? '/sys/role/create' : `/sys/role/update`
 
         const res = await postApiWithAuth(url, {
             ...this.editForm,
-            ...this.editForm.id ? { _id: this.editForm.id} : {},
+            ...this.editForm._id ? { _id: this.editForm._id} : {},
         })
 
         if (res.error) {
             this.message.error(res.error)
-        } else if (!res.error) {
+        } else if (res.matchedCount === 1 || !res.error) {
             this.editForm = {
-                id: '',
+                _id: '',
                 code: '',
                 name: '',
                 remark: '',
@@ -141,7 +138,7 @@ export class RoleComponent implements OnInit{
             this.message.success('Save successful!')
             this.closeDialog()
             this.loadSysRoleLists()
-
+            
             this.okText = 'Create'
         }
     }
@@ -154,8 +151,8 @@ export class RoleComponent implements OnInit{
 
     async loadSysRoleLists() {
         const res = await postApiWithAuth('/sys/role/list', this.searchForm)
-        this.dataLists = res.data.lists
-        this.totals = res.data.total
+        this.dataLists = res.lists
+        this.totals = res.total
     }
 
     showDialog() {
@@ -176,16 +173,15 @@ export class RoleComponent implements OnInit{
     }
 
     async handleRemove() {
-        const url = `/sys/role/void/${this.handleRemoveId}`
+        const url = `/sys/role/remove/${this.handleRemoveId}`
+        const res: any = await getApiWithAuth(url)
 
-        const res: any = await deleteApiWithAuth(url)
-
-        if (res.error) {
-            this.message.error(res.error)
-        } else if (!res.error) {
-            this.message.success('Delete successful!')
-            this.closeRemoveDialog()
+        if (res.message) {
+            this.message.info(res.message)
             this.loadSysRoleLists()
+            this.closeRemoveDialog()
+        } else {
+            this.message.error(res.error)
         }
     }
 
@@ -199,13 +195,13 @@ export class RoleComponent implements OnInit{
         if (res.error) {
             this.message.error(res.error)
         } else if (!res.error) {
-            this.editForm = res.data
+            this.editForm = res
             this.okText = 'Update'
             this.showDialog()
         }
     }
 
-    selectedMenusIds: string[] = [];
+    selectedMenusIds: any = []
     defaultMenusIds: any = []
     menusIdsExpandedKeys: any = []
 
@@ -218,15 +214,16 @@ export class RoleComponent implements OnInit{
 
 
     async openMenuDialog(id: string) {
-        this.menuDialog = true
         this.handleId = id
-
         const url = `/sys/role/one/${id}`
-
         const res: any = await getApiWithAuth(url)
 
-        this.selectedMenusIds = res.data.menuIds
-     //   this.defaultMenusIds = res.menuIds
+        if (res.error) {
+            this.message.error(res.error)
+        } else if (!res.error) {
+            this.selectedMenusIds = res.menuIds
+            this.menuDialog = true
+        }
     }
 
     closeMenuDialog() {
@@ -238,9 +235,9 @@ export class RoleComponent implements OnInit{
             id: this.handleId,
             menuIds: this.selectedMenusIds
         })
-        if (res.msg) {
-            this.message.error(res.message)
-        } else if (res.data.MatchedCount === 1 || !res.message) {
+        if (res.error) {
+            this.message.error(res.error)
+        } else if (res.matchedCount === 1 || !res.error) {
             this.handleMenuItemsIds = []
             this.handleId = ''
 
@@ -256,22 +253,15 @@ export class RoleComponent implements OnInit{
     }
 
     menuItemCheck(event: NzFormatEmitEvent) {
-        if (!this.selectedMenusIds) {
-            this.selectedMenusIds = [];
-        }
-        
+        console.log(event)
         if (event.node?.isChecked === false) {
             this.selectedMenusIds = this.selectedMenusIds.filter((item: string) => item !== event.node?.key)
         } else {
-            const key = event.node?.key
-            if (typeof key === 'string') {
-                this.selectedMenusIds.push(key)
-            }
+            this.selectedMenusIds.push(event.node?.key)
         }
     }
 
     menuItemSelect(keys: string[]): void {
         console.log(keys, this.nzTreeComponent.getSelectedNodeList());
     }
-
 }

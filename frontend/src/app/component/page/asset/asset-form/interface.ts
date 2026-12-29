@@ -41,6 +41,6 @@ export interface CreateAsset {
 }
 
 export interface AssetFormDto extends CreateAsset {
-    id?: string
+    _id?: string
     assetCode?: string
 }

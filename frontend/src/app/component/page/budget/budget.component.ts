@@ -1,7 +1,7 @@
 import { Component, OnChanges } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { FormsModule } from '@angular/forms'
-import { deleteApiWithAuth, getApiWithAuth, postApiWithAuth } from '../../../../tool/httpRequest-auth'
+import { getApiWithAuth, postApiWithAuth } from '../../../../tool/httpRequest-auth'
 import { NzTableModule } from 'ng-zorro-antd/table'
 import { NzButtonModule } from 'ng-zorro-antd/button'
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal'
@@ -22,19 +22,19 @@ import { DownloadExcelTemplateComponent } from '../../components/download-templa
 import { UploadDialogComponent } from '../../components/upload-dialog-component/upload-dialog-component.component'
 import { DownloadExcelDataComponent } from '../../components/download-excel-component/download-excel-data-component.component'
 import { FilterListApiSmall, ListOption } from '../../components/filter-list-small/filter-list.component'
-import { FilterListApi } from '../../components/filter-list/filter-list.component'
+import { FilterListApi } from '../../components/filter-list/filter-list.component';
 
 @Component({
     // selector: 'app-footer',
     standalone: true,
     imports: [
-        CommonModule, 
-        NzFormModule, 
-        NzButtonModule, 
-        FormsModule, 
-        NzModalModule, 
-        NzTableModule, 
-        NzInputModule, 
+        CommonModule,
+        NzFormModule,
+        NzButtonModule,
+        FormsModule,
+        NzModalModule,
+        NzTableModule,
+        NzInputModule,
         NzPaginationModule,
         NzSelectModule,
         NzDatePickerModule,
@@ -56,13 +56,12 @@ export class BudgetComponent {
     ) {
         this.rightSubscription = this.userStoreService.menuRole$.subscribe((data: any) => {
             const answer = findMenuItem(data, 'Budget', 'budget')
-            console.log(answer)
             this.userRightInside = {
                 read: answer?.read ?? false,
-                write: answer.write ?? false,
-                update: answer.update ?? false,
-                delete: answer.delete ?? false,
-                upload: answer.upload ?? false
+                write: answer?.write ?? false,
+                update: answer?.update ?? false,
+                delete: answer?.delete ?? false,
+                upload: answer?.upload ?? false
                  // keep default value
             }
             this.excelFileSetting.code = answer?.excelFunctionCode ?? ''
@@ -82,19 +81,19 @@ export class BudgetComponent {
         write: false,
         update: false,
         delete: false,
-        upload: false,
+        upload: false
     }
 
     searchForm: any = {
         date: [],
-        deptIds: [],
         placeIds: [],
+        deptIds: [],
         page: 1,
         limit: 10
     }
 
     editForm: BudgetForm =  {
-        id: '',
+        _id: '',
         deptId: '',
         placeId: '',
         budgetNo: '',
@@ -106,6 +105,7 @@ export class BudgetComponent {
         budgetTo: '',
         budgetStatus: '',
         remark: '',
+        status: ''
     }
 
     okText: string = 'Create'
@@ -118,38 +118,27 @@ export class BudgetComponent {
     taxInformation: boolean = false
 
     fileList: any[] = []
-    deptLists: any[] = []
-    placeLists: any[] = []
 
     department?: any = {}
 
 
     ngOnInit() {
         this.loadBudgetLists()
-        this.loadDeptList()
-        this.loadLocationList()
+        this.tests()
     }
-
-    async loadDeptList() {
-        const res = await getApiWithAuth('/sys/department/all')
-        this.deptLists = res.data
+    async tests() {
+        await getApiWithAuth('/sys/department/getAll')
     }
-
-    async loadLocationList() {
-        const res = await getApiWithAuth('/base/location/all')
-        this.placeLists = res.data
-    }
-
 
     async submitForm() {
-        const url = this.editForm.id === '' ? '/base/budget/create' : `/base/budget/update`
+        const url = this.editForm._id === '' ? '/base/budget/create' : `/base/budget/update`
 
         console.log(this.editForm)
         const res = await postApiWithAuth(url, this.editForm)
 
         if (res.error) {
             this.message.error(res.error)
-        } else if (!res.error) {
+        } else if (res.matchedCount === 1 || !res.error) {
             this.message.success('Save successful!')
             this.closeDialog()
             this.loadBudgetLists()
@@ -167,8 +156,9 @@ export class BudgetComponent {
     }
 
     closeDialog() {
+        this.editFormDialog = false
         this.editForm = {
-            id: '',
+            _id: '',
             deptId: '',
             placeId: '',
             budgetNo: '',
@@ -180,10 +170,8 @@ export class BudgetComponent {
             budgetTo: '',
             budgetStatus: '',
             remark: '',
+            status: ''
         }
-
-        this.okText = 'Create'
-        this.editFormDialog = false
     }
 
     handleRomeve(id: string) {
@@ -196,15 +184,16 @@ export class BudgetComponent {
     }
 
     async handleRemove() {
-        const url = `/base/budget/void/${this.handleRemoveId}`
-        const res: any = await deleteApiWithAuth(url)
+        const url = `/base/budget/remove/${this.handleRemoveId}`
 
-        if (res.error) {
-            this.message.error(res.error)
-        } else if (!res.error) {
-            this.message.success('Delete successful!')
-            this.closeRemoveDialog()
+        const res: any = await getApiWithAuth(url)
+
+        if (res.message) {
+            this.message.info(res.message)
             this.loadBudgetLists()
+            this.closeRemoveDialog()
+        } else {
+            this.message.error(res.error)
         }
     }
 
@@ -216,15 +205,16 @@ export class BudgetComponent {
         return data ? moment(data).format(`yyyy-MM-DDTHH:mm:ss`) : null
     }
 
-    async getOneData(id: string) {
+    async getOneData(id:string) {
         const res = await getApiWithAuth(`/base/budget/one/${id}`)
         if (res.error) {
             this.message.error(res.error)
-        } else if (!res.error) {
+        } else {
             this.editForm = res
-            this.okText = 'Update'
+            this.department = res.department
             this.editForm.budgetFrom = this.dateFieldFormat(res.budgetFrom) || ''
             this.editForm.budgetTo = this.dateFieldFormat(res.budgetTo) || ''
+            this.okText = 'Update'
             this.showDialog()
         }
     }
@@ -262,11 +252,11 @@ export class BudgetComponent {
         try {
             const res = await postApiWithAuth(url, payload)
         
-            this.depts = res.data.lists ?? []
-            this.deptTotal = res.data.total ?? 0
+            this.depts = res.lists ?? []
+            this.deptTotal = res.total ?? 0
         
             this.deptOptions = this.depts.map((a: any) => ({
-                value: a.id,
+                value: a._id,
                 label: `${a.deptCode}`,
             }));
         
@@ -303,7 +293,7 @@ export class BudgetComponent {
             this.placeTotal = res.length ?? 0;
         
             this.placeOptions = this.places.map((a: any) => ({
-                value: a.id,
+                value: a._id,
                 label: `${a.placeCode}`,
             }))
     

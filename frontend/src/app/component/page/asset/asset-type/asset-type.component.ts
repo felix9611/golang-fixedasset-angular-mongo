@@ -1,7 +1,7 @@
 import { Component } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { FormsModule } from '@angular/forms'
-import { deleteApiWithAuth, getApiWithAuth, postApiWithAuth } from '../../../../../tool/httpRequest-auth'
+import { getApiWithAuth, postApiWithAuth } from '../../../../../tool/httpRequest-auth'
 import { NzTableModule } from 'ng-zorro-antd/table'
 import { NzButtonModule } from 'ng-zorro-antd/button'
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal'
@@ -15,10 +15,7 @@ import { NzInputNumberModule } from 'ng-zorro-antd/input-number'
 import { UserStoreService } from '../../../../../state/user.service'
 import { findMenuItem } from '../../../tool-function'
 import { Subscription } from 'rxjs'
-import { formatJson, readExcelFile } from '../../../../../tool/excel-helper'
 import { NzUploadModule } from 'ng-zorro-antd/upload'
-import { DownloadExcelTemplateComponent } from '../../../components/download-template-component/download-template-component.component'
-import { UploadDialogComponent } from '../../../components/upload-dialog-component/upload-dialog-component.component'
 import { DownloadExcelDataComponent } from '../../../components/download-excel-component/download-excel-data-component.component'
 
 @Component({
@@ -35,8 +32,6 @@ import { DownloadExcelDataComponent } from '../../../components/download-excel-c
         NzPaginationModule,
         NzInputNumberModule,
         NzUploadModule,
-        DownloadExcelTemplateComponent,
-        UploadDialogComponent,
         DownloadExcelDataComponent
     ],
     templateUrl: './asset-type.component.html',
@@ -48,33 +43,33 @@ export class AssetTypeComponent {
         private message: NzMessageService,
         private userStoreService: UserStoreService
     ) {
-       this.rightSubscription = this.userStoreService.menuRole$.subscribe((data: any) => {
+        this.rightSubscription = this.userStoreService.menuRole$.subscribe((data: any) => {
             const answer = findMenuItem(data, 'Asset Type', 'asset-type')
             this.userRightInside = {
                 read: answer?.read ?? false,
-                write: answer.write ?? false,
-                update: answer.update ?? false,
-                delete: answer.delete ?? false,
-                upload: answer.upload ?? false
+                write: answer?.write ?? false,
+                update: answer?.update ?? false,
+                delete: answer?.delete ?? false,
+                upload: answer?.upload ?? false
                  // keep default value
             }
             this.excelFileSetting.code = answer?.excelFunctionCode ?? ''
-            this.preLoadExcelSetting() 
+            this.preLoadExcelSetting()
         })
 
     }
 
     ngOnDestroy() {
         if (this.userStoreService.menuRole$) {
-           this.rightSubscription.unsubscribe()
+            this.rightSubscription.unsubscribe()
         }
     }
 
     userRightInside: any = {
-        read: true,
-        write: true,
-        update: true,
-        delete: true,
+        read: false,
+        write: false,
+        update: false,
+        delete: false
     }
 
     searchForm: any = {
@@ -83,7 +78,7 @@ export class AssetTypeComponent {
     }
 
     editForm: AssetTypeForm = {
-        id: '',
+        _id: '',
         typeCode: '',
         typeName: '',
         remark: '',
@@ -103,18 +98,18 @@ export class AssetTypeComponent {
     }
 
     async submitForm() {
-        const url = this.editForm.id === '' ? '/asset/type/create' : `/asset/type/update`
+        const url = this.editForm._id === '' ? '/asset/type/create' : `/asset/type/update`
 
         const res = await postApiWithAuth(url, {
             
             ...this.editForm,
-            ...this.editForm.id ? { _id: this.editForm.id} : {},
+            ...this.editForm._id ? { _id: this.editForm._id} : {},
             ...this.editForm.depreciationRate ? { depreciationRate: this.editForm.depreciationRate / 100 } : {}
         })
 
         if (res.error) {
             this.message.error(res.error)
-        } else if (!res.error) {
+        } else if (res.matchedCount === 1 || !res.error) {
             this.message.success('Save successful!')
             this.closeDialog()
             this.loadAssetTypeLists()
@@ -133,7 +128,7 @@ export class AssetTypeComponent {
 
     closeDialog() {
         this.editForm = {
-            id: '',
+            _id: '',
             typeCode: '',
             typeName: '',
             remark: ''
@@ -154,16 +149,16 @@ export class AssetTypeComponent {
 
     async handleRemove() {
         if (this.handleRemoveId) {
-            const url = `/asset/type/void/${this.handleRemoveId}`
+            const url = `/asset/type/remove/${this.handleRemoveId}`
 
-            const res: any = await deleteApiWithAuth(url)
+            const res: any = await getApiWithAuth(url)
 
-            if (res.error) {
-                this.message.error(res.error)
-            } else if (!res.error) {
-                this.message.success('Delete successful!')
-                this.closeRemoveDialog()
+            if (res.message) {
+                this.message.info(res.message)
                 this.loadAssetTypeLists()
+                this.closeRemoveDialog()
+            } else {
+                this.message.error(res.error)
             }
         }
     }
@@ -177,7 +172,7 @@ export class AssetTypeComponent {
         const res = await getApiWithAuth(`/asset/type/one/${id}`)
         if (res.error) {
             this.message.error(res.error)
-        } else if (!res.error) {
+        } else {
             this.editForm = {
                 ...res,
                 depreciationRate: res.depreciationRate * 100

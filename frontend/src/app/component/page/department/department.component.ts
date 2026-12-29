@@ -17,6 +17,7 @@ import { findMenuItem } from '../../tool-function'
 import { Subscription } from 'rxjs'
 import { DownloadExcelTemplateComponent } from '../../components/download-template-component/download-template-component.component'
 import { UploadDialogComponent } from '../../components/upload-dialog-component/upload-dialog-component.component'
+import { DownloadExcelDataComponent } from '../../components/download-excel-component/download-excel-data-component.component'
 
 @Component({
     // selector: 'app-footer',
@@ -31,7 +32,8 @@ import { UploadDialogComponent } from '../../components/upload-dialog-component/
         NzInputModule, 
         NzPaginationModule,
         DownloadExcelTemplateComponent,
-        UploadDialogComponent
+        UploadDialogComponent,
+        DownloadExcelDataComponent
     ],
     templateUrl: './department.component.html',
     styleUrl: './department.component.css',
@@ -42,14 +44,14 @@ export class DepartmentComponent {
         private message: NzMessageService,
         private userStoreService: UserStoreService
     ) {
-      this.rightSubscription = this.userStoreService.menuRole$.subscribe((data: any) => {
+        this.rightSubscription = this.userStoreService.menuRole$.subscribe((data: any) => {
             const answer = findMenuItem(data, 'Department', 'departments')
             this.userRightInside = {
                 read: answer?.read ?? false,
-                write: answer.write ?? false,
-                update: answer.update ?? false,
-                delete: answer.delete ?? false,
-                upload: answer.upload ?? false
+                write: answer?.write ?? false,
+                update: answer?.update ?? false,
+                delete: answer?.delete ?? false,
+                upload: answer?.upload ?? false
                      // keep default value
             }
             this.excelFileSetting.code = answer?.excelFunctionCode ?? ''
@@ -64,11 +66,11 @@ export class DepartmentComponent {
     }
 
     userRightInside: any = {
-        read: true,
-        write: true,
-        update: true,
-        delete: true,
-        upload: true
+        read: false,
+        write: false,
+        update: false,
+        delete: false,
+        upload: false
     }
 
     searchForm: any = {
@@ -77,7 +79,7 @@ export class DepartmentComponent {
     }
 
     editForm: DepartmentForm = {
-        id: '',
+        _id: '',
         deptCode: '',
         deptName: '',
         remark: ''
@@ -96,17 +98,17 @@ export class DepartmentComponent {
     }
 
     async submitForm() {
-        const url = this.editForm.id === '' ? '/sys/department/create' : `/sys/department/update/${this.editForm.id}`
+        const url = this.editForm._id === '' ? '/sys/department/create' : `/sys/department/update`
 
         const res = await postApiWithAuth(url, {
             
             ...this.editForm,
-            ...this.editForm.id ? { id: this.editForm.id} : {},
+            ...this.editForm._id ? { _id: this.editForm._id} : {},
         })
 
         if (res.error) {
             this.message.error(res.error)
-        } else if (!res.error) {
+        } else if (res.matchedCount === 1 || !res.error) {
             this.message.success('Save successful!')
             this.closeDialog()
             this.loadDepartmentLists()
@@ -115,8 +117,8 @@ export class DepartmentComponent {
 
     async loadDepartmentLists() {
         const res = await postApiWithAuth('/sys/department/list', this.searchForm)
-        this.dataLists = res.data.lists
-        this.totals = res.data.total
+        this.dataLists = res.lists
+        this.totals = res.total
     }
 
     showDialog() {
@@ -125,7 +127,7 @@ export class DepartmentComponent {
 
     closeDialog() {
         this.editForm = {
-            id: '',
+            _id: '',
             deptCode: '',
             deptName: '',
             remark: ''
@@ -145,22 +147,22 @@ export class DepartmentComponent {
     }
 
     async handleRemove() {
-        const url = `/sys/department/void/${this.handleRemoveId}`
+        const url = `/sys/department/remove/${this.handleRemoveId}`
 
-        const res: any = await deleteApiWithAuth(url)
+        const res: any = await getApiWithAuth(url)
 
-        if (res.error) {
-            this.message.error(res.error)
-        } else if (!res.error) {
-            this.message.success('Delete successful!')
-            this.closeRemoveDialog()
+        if (res.message) {
+            this.message.info(res.message)
             this.loadDepartmentLists()
+            this.closeRemoveDialog()
+        } else {
+            this.message.error(res.error)
         }
     }
 
 
     dateFormat(data: string) {
-        return data ? moment(data).utc().format('DD-MM-YYYY HH:mm') : null
+        return data ? moment(data).format('DD-MM-YYYY HH:mm') : null
     }
 
     async getOneData(id:string) {

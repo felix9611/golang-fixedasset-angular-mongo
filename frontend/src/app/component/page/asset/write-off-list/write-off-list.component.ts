@@ -47,23 +47,24 @@ export class WriteOffListComponent {
         private userStoreService: UserStoreService,
         private routeTo: Router
      ) {
+    
         this.rightSubscription = this.userStoreService.menuRole$.subscribe((data: any) => {
             const answer = findMenuItem(data, 'Write Off Record', 'write-off-list')
             this.userRightInside = {
                 read: answer?.read ?? false,
-                write: answer.write ?? false,
-                update: answer.update ?? false,
-                delete: answer.delete ?? false,
-                upload: answer.upload ?? false
+                write: answer?.write ?? false,
+                update: answer?.update ?? false,
+                delete: answer?.delete ?? false,
+                upload: answer?.upload ?? false
                 // keep default value
             }
             this.excelFileSetting.code = answer?.excelFunctionCode ?? ''
             this.preLoadExcelSetting()
-       })
+        })
 
-       this.userRightSubscription = this.userStoreService.user$.subscribe((data: any) => {
+        this.userRightSubscription = this.userStoreService.user$.subscribe((data: any) => {
             this.superAdmin = data.superAdmin
-            if (data.superAdmin !== true) {
+            if (!(data.superAdmin || data.admin)) {
                 this.searchForm.placeIds = data.placeIds
                 this.loadWriteOffLists()
             }
@@ -79,19 +80,26 @@ export class WriteOffListComponent {
         }
     }
 
-    userRightInside: any = {
-        read: true,
-        write: true,
-        update: true,
-        delete: true,
-    }
-
     superAdmin: boolean = false
+
+    excelFileSetting: any = {
+        code: ''
+    }
+    dbFieldList: string[] = []
+    excelFieldList: string[] = []
+
+    userRightInside: any = {
+        read: false,
+        write: false,
+        update: false,
+        delete: false
+    }
 
     searchForm: any = {
         page: 1,
         limit: 10,
-        placeIds: []
+        placeIds: [],
+        deptIds: []
     }
 
     okText: string = 'Create'
@@ -107,23 +115,23 @@ export class WriteOffListComponent {
     }
 
     async loadWriteOffLists() {
-        if (this.superAdmin === true) {
-            const res = await postApiWithAuth('/asset/write-off/list', this.searchForm)
-            this.dataLists = res.lists
-            this.totals = res.total
-        } else {
-            if (this.searchForm.deptIds.length === 0) {
-                this.message.error('Please select least one department')
-            } else {
-                const res = await postApiWithAuth('/asset/write-off/list', this.searchForm)
-                this.dataLists = res.lists
-                this.totals = res.total
-            }
-        }
+       const res = await postApiWithAuth('/asset/write-off/list', this.searchForm)
+        this.dataLists = res.lists
+        this.totals = res.total
     }
 
+    handleRomeve(id: string) {
+        this.handleId = id
+        this.removeDialog = true
+    }
+
+    closeRemoveDialog() {
+        this.removeDialog = false
+    }
+
+
     dateFormat(data: string) {
-        return data ? moment(new Date(data)).format('DD-MM-YYYY HH:MM') : null
+        return data ? moment(data).format('DD-MM-YYYY HH:mm') : null
     }
 
     openEdit(id: string) {
@@ -138,51 +146,46 @@ export class WriteOffListComponent {
         this.routeTo.navigate([`write-off`])
     }
 
-    excelFileSetting: any = {
-        code: ''
-    }
-
-    dbFieldList: string[] = []
-    excelFieldList: string[] = []
     async preLoadExcelSetting() {
         const res = await getApiWithAuth(`/sys/excel-field-match/code/${this.excelFileSetting.code}`)
         this.dbFieldList = res.fieldLists.map((item: any) => item.dbFieldName)
         this.excelFieldList = res.fieldLists.map((item: any) => item.excelFieldName)
     }
-   // Location data
-    placeTotal: number = 0
-    places: any = []
-    placeOptions: ListOption[] = [];
-    placeSearchForm: any = {
-        placeCode: '',
-        placeName: '',
-        page: 1,
-        limit: 10
-    }
-    loadPlaceLists = async (
-        url: string,
-        body: Record<string, unknown>,
-    ): Promise<ListOption[]> => {
-        const payload = {
-            ...this.placeSearchForm,
-            ...body,
+
+    // Location data
+        placeTotal: number = 0
+        places: any = []
+        placeOptions: ListOption[] = [];
+        placeSearchForm: any = {
+            placeCode: '',
+            placeName: '',
+            page: 1,
+            limit: 10
         }
+        loadPlaceLists = async (
+            url: string,
+            body: Record<string, unknown>,
+        ): Promise<ListOption[]> => {
+            const payload = {
+              ...this.placeSearchForm,
+              ...body,
+            }
         
-        try {
-            const res = await postApiWithAuth(url, payload);
+            try {
+                const res = await postApiWithAuth(url, payload);
             
-            this.places = res ?? [];
-            this.placeTotal = res.length ?? 0;
+                this.places = res ?? [];
+                this.placeTotal = res.length ?? 0;
             
-            this.placeOptions = this.places.map((a: any) => ({
-                value: a.id,
-                label: `${a.placeCode}`,
-            }))
+                this.placeOptions = this.places.map((a: any) => ({
+                    value: a._id,
+                    label: `${a.placeCode}`,
+                }))
         
-            return this.placeOptions
-        } catch (error) {
-            this.message.error('API request failed')
-            throw error
-        }
+                return this.placeOptions
+            } catch (error) {
+                this.message.error('API request failed')
+                throw error
+            }
     }
 }

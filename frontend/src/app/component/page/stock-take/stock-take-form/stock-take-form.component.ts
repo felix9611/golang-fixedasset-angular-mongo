@@ -21,34 +21,34 @@ import { MatIconModule } from '@angular/material/icon'
 import { UserStoreService } from '../../../../../state/user.service'
 import { findMenuItem } from '../../../tool-function'
 import { Subscription } from 'rxjs'
-import { FilterListApi, ListOption } from '../../../components/filter-list/filter-list.component'
+import { FilterListApiSmall, ListOption } from '../../../components/filter-list-small/filter-list.component'
+import { FilterListApi } from '../../../components/filter-list/filter-list.component';
 
 @Component({
     standalone: true,
     imports: [
-        NzSelectModule, 
-        NzCheckboxModule, 
-        CommonModule, 
-        NzFormModule, 
-        NzButtonModule, 
-        FormsModule, 
-        NzModalModule, 
-        NzTableModule, 
-        NzInputModule, 
-        NzPaginationModule, 
-        FormsModule,
-        NzDatePickerModule,
-        MatIconModule, 
-        MatButtonModule,
-        FilterListApi
-    ],
+    NzSelectModule,
+    NzCheckboxModule,
+    CommonModule,
+    NzFormModule,
+    NzButtonModule,
+    FormsModule,
+    NzModalModule,
+    NzTableModule,
+    NzInputModule,
+    NzPaginationModule,
+    FormsModule,
+    NzDatePickerModule,
+    MatIconModule,
+    MatButtonModule,
+    FilterListApi
+],
     templateUrl: './stock-take-form.component.html',
     styleUrl: './stock-take-form.component.css',
 })
 export class StockTakeFormComponent implements OnInit {
     private rightSubscription: Subscription
     private userRightSubscription: Subscription
-
     constructor(
         private route: ActivatedRoute, 
         private routeTo: Router,
@@ -56,13 +56,13 @@ export class StockTakeFormComponent implements OnInit {
         private userStoreService: UserStoreService
     ) {
         this.rightSubscription = this.userStoreService.menuRole$.subscribe((data: any) => {
-           const answer = findMenuItem(data, 'Stock Take', 'stock-takes')
+            const answer = findMenuItem(data, 'Stock Take', 'stock-takes')
             this.userRightInside = {
                 read: answer?.read ?? false,
-                write: answer.write ?? false,
-                update: answer.update ?? false,
-                delete: answer.delete ?? false,
-                upload: answer.upload ?? false
+                write: answer?.write ?? false,
+                update: answer?.update ?? false,
+                delete: answer?.delete ?? false,
+                upload: answer?.upload ?? false
                  // keep default value
             }
         })
@@ -73,8 +73,8 @@ export class StockTakeFormComponent implements OnInit {
     }
 
     ngOnDestroy() {
-    if (this.userStoreService.menuRole$) {
-           this.rightSubscription.unsubscribe()
+        if (this.userStoreService.menuRole$) {
+            this.rightSubscription.unsubscribe()
         }
         if (this.userStoreService.user$) {
             this.userRightSubscription.unsubscribe()
@@ -84,11 +84,11 @@ export class StockTakeFormComponent implements OnInit {
     superAdmin: boolean = false
 
     userRightInside: any = {
-        read: true,
-        write: true,
-        update: true,
-        delete: true,
-        upload: true,
+        read: false,
+        write: false,
+        update: false,
+        delete: false,
+        upload: false
     }
 
     theId: any = ''
@@ -101,7 +101,7 @@ export class StockTakeFormComponent implements OnInit {
         createdTime: '',
         finishTime: '',
         createBy: '',
-        id: '',
+        _id: '',
         status: 0
       }
 
@@ -125,28 +125,29 @@ export class StockTakeFormComponent implements OnInit {
     }
 
     async getOne() {
-        const res = await getApiWithAuth(`/asset/stock-take/one/${ this.theId}`) 
+        const res = await getApiWithAuth(`/asset/stock-take/one/${ this.theId}`)    
         if (res.error) {
             this.message.error(res.error)
         } else {
             this.editForm = res
-            this.editForm.createdTime = res.createdTime.split(' ')[0]
+            this.editForm.createdTime = res.createdTime.split('T')[0]
         }
     }
 
     async updateForm() {
-        const res = await postApiWithAuth('/asset/stock-take/update', this.editForm)
-        if (res.error) {
+        const res = await postApiWithAuth('/asset/stock-take/update-form', this.editForm)
+        if (res.finished) {
+            this.message.success(res.message)
+        } else {
             this.message.error(res.error)
-        } else if (!res.error) {
-            this.message.success('Save successful!')
         }
     }
 
     async assetCodeChanged(event: any) {
         if (event) {
             const data = await getApiWithAuth(`/asset/asset-list/code/${event}`)
-            this.itemForm.assetId = data.id
+            this.itemForm.assetId = data._id
+            this.itemForm.assetCode = data.assetCode
             this.itemForm.assetName = data.assetName
             this.itemForm.placeId = data.placeId
             this.placeCheckStatus(data.placeId)
@@ -165,7 +166,7 @@ export class StockTakeFormComponent implements OnInit {
 
     async submitItem() {
         const finalData = {
-            stockTakeId: this.editForm.id,
+            stockTakeId: this.editForm._id,
             assetId: this.itemForm.assetId,
             assetCode: this.itemForm.assetCode,
             placeId: this.itemForm.placeId,
@@ -175,16 +176,16 @@ export class StockTakeFormComponent implements OnInit {
 
         const res = await postApiWithAuth('/asset/stock-take/item-submit', finalData)
 
-        if (res.error) {
-            this.message.error('Ooops! something wrong! Please try again!')
-        } else {
+        if (res._id) {
             this.message.success('Added!')
             this.getOne()
+        } else {
+            this.message.error('Ooops! something wrong! Please try again!')
         }
     }
 
     dateFormat(data: string) {
-        return data ? moment(new Date(data)).format('DD-MM-YYYY HH:MM') : null
+        return data ? moment(data).format('DD-MM-YYYY HH:mm') : null
     }
 
     backToList() {
@@ -216,7 +217,7 @@ export class StockTakeFormComponent implements OnInit {
             this.placeTotal = res.length ?? 0;
             
             this.placeOptions = this.places.map((a: any) => ({
-                value: a.id,
+                value: a._id,
                 label: `${a.placeCode}`,
             }))
         

@@ -18,21 +18,23 @@ import { NzSelectModule } from 'ng-zorro-antd/select'
 import { deleteApiWithAuth, postApiWithAuth } from '../../../../../tool/httpRequest-auth'
 import moment from 'moment'
 import { StaffMemberDetailComponent } from '../staff-member-detail/staff-member-detail.component'
+import { FilterListApi } from '../../../components/filter-list/filter-list.component';
 
 @Component({
     standalone: true,
-    imports: [ 
-        NzSelectModule, 
-        CommonModule, 
-        NzFormModule, 
-        NzButtonModule, 
-        FormsModule, 
-        NzModalModule, 
-        NzTableModule, 
-        NzInputModule, 
+    imports: [
+        NzSelectModule,
+        CommonModule,
+        NzFormModule,
+        NzButtonModule,
+        FormsModule,
+        NzModalModule,
+        NzTableModule,
+        NzInputModule,
         NzPaginationModule,
         NzDatePickerModule,
         FilterListApiSmall,
+        FilterListApi
     ],
     templateUrl: './staff-member-list.component.html',
 })
@@ -49,10 +51,10 @@ export class StaffMemberListComponent implements OnInit {
             const answer = findMenuItem(data, 'Staff Member', 'staff-member')
             this.userRightInside = {
                 read: answer?.read ?? false,
-                write: answer.write ?? false,
-                update: answer.update ?? false,
-                delete: answer.delete ?? false,
-                upload: answer.upload ?? false
+                write: answer?.write ?? false,
+                update: answer?.update ?? false,
+                delete: answer?.delete ?? false,
+                upload: answer?.upload ?? false
                          // keep default value
             }
             // this.excelFileSetting.code = answer?.excelFunctionCode ?? ''
@@ -209,7 +211,7 @@ export class StaffMemberListComponent implements OnInit {
             this.deptTotal = res.length ?? 0
         
             this.deptOptions = this.depts.map((a: any) => ({
-                value: a.id,
+                value: a._id,
                 label: `${a.deptCode}`,
             }));
         
@@ -246,7 +248,7 @@ export class StaffMemberListComponent implements OnInit {
             this.placeTotal = res.length ?? 0;
         
             this.placeOptions = this.places.map((a: any) => ({
-                value: a.id,
+                value: a._id,
                 label: `${a.placeCode}`,
             }))
     
@@ -272,18 +274,18 @@ export class StaffMemberListComponent implements OnInit {
         body: Record<string, unknown>,
     ): Promise<ListOption[]> => {
         const payload = {
-          ...this.placeSearchForm,
+          ...this.userSearchForm,
           ...body,
         }
     
         try {
             const res = await postApiWithAuth(url, payload);
         
-            this.users = res.data.lists ?? [];
-            this.userTotal = res.data.total ?? 0;
+            this.users = res.lists ?? [];
+            this.userTotal = res.total ?? 0;
         
             this.userOptions = this.users.map((a: any) => ({
-                value: a.id,
+                value: a._id,
                 label: `${a.username}`,
             }))
     

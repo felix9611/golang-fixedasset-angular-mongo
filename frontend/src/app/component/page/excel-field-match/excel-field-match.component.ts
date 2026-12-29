@@ -42,15 +42,14 @@ export class ExcelFieldMatchComponent {
     ) {
 
         this.userStoreService.menuRole$.subscribe((data: any) => {
-        const answer = findMenuItem(data, 'Excel Field Match', 'excel-field-matchs')
-                            
+            const answer = findMenuItem(data, 'Excel Field Match', 'excel-field-matchs')
+                                
             this.userRightInside = {
-                read: answer.read,
-                write: answer.write,
-                update: answer.update,
-                delete: answer.delete
+                read: answer?.read ?? false,
+                write: answer?.write ?? false,
+                update: answer?.update ?? false,
+                delete: answer?.delete ?? false
             }
-            console.log(this.userRightInside, 'answer')
         })
     }
 
@@ -73,7 +72,7 @@ export class ExcelFieldMatchComponent {
     }
 
     editForm: ExcelFieldListForm = {
-        id: '',
+        _id: '',
         functionCode: '',
         functionName: '',
         functionType: '',
@@ -94,19 +93,30 @@ export class ExcelFieldMatchComponent {
     }
 
     async submitForm() {
-        const url = this.editForm.id === '' ? '/sys/excel-field-match/create' : `/sys/excel-field-match/update`
+        const url = this.editForm._id === '' ? '/sys/excel-field-match/create' : `/sys/excel-field-match/update`
 
         const res = await postApiWithAuth(url, {
             ...this.editForm,
-            ...this.editForm.id ? { _id: this.editForm.id} : {},
+            ...this.editForm._id ? { _id: this.editForm._id} : {},
         })
 
         if (res.error) {
             this.message.error(res.error)
-        } else if (!res.error) {
+        } else if (res.matchedCount === 1 || !res.error) {
             this.message.success('Save successful!')
             this.closeDialog()
             this.loadRecordLists()
+
+            this.editForm = {
+                _id: '',
+                functionCode: '',
+                functionName: '',
+                functionType: '',
+                fieldLists: []
+            }
+
+            
+            this.okText = 'Create'
         }
     }
 
@@ -121,16 +131,14 @@ export class ExcelFieldMatchComponent {
     }
 
     closeDialog() {
+        this.editFormDialog = false
         this.editForm = {
-            id: '',
+            _id: '',
             functionCode: '',
             functionName: '',
             functionType: '',
             fieldLists: []
         }
-
-        this.okText = 'Create'
-        this.editFormDialog = false
     }
 
     handleRomeve(id: string) {
@@ -143,16 +151,15 @@ export class ExcelFieldMatchComponent {
     }
 
     async handleRemove() {
-        const url = `/sys/excel-field-match/void/${this.handleRemoveId}`
+        const url = `/sys/excel-field-match/remove/${this.handleRemoveId}`
+        const res: any = await getApiWithAuth(url)
 
-        const res: any = await deleteApiWithAuth(url)
-
-        if (res.error) {
-            this.message.error(res.error)
-        } else if (!res.error) {
-            this.message.success('Delete successful!')
-            this.closeRemoveDialog()
+        if (res.message) {
+            this.message.info(res.message)
             this.loadRecordLists()
+            this.closeRemoveDialog()
+        } else {
+            this.message.error(res.error)
         }
     }
 
@@ -163,6 +170,7 @@ export class ExcelFieldMatchComponent {
 
     async getOneData(id:string) {
         const res = await getApiWithAuth(`/sys/excel-field-match/one/${id}`)
+        
         if (res.error) {
             this.message.error(res.error)
         } else if (!res.error) {
@@ -174,10 +182,8 @@ export class ExcelFieldMatchComponent {
 
     codeTypeLists: any[] = []
     async loadCodeType() {
-        const res = await getApiWithAuth('/base/code-type/get-type/ExcelFieldMatch')
-        this.codeTypeLists = res.datas
+        this.codeTypeLists = await getApiWithAuth('/base/code-type/get-type/ExcelFieldMatch')
     }
-
 
     fieldAddRow(): void {
         this.editForm.fieldLists = [...this.editForm.fieldLists, { ...this.fieldForm }]

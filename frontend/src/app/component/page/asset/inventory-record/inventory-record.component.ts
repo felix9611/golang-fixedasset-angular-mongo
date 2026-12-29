@@ -44,19 +44,23 @@ export class InventoryRecordListComponent {
     ) {
         this.rightSubscription = this.userStoreService.menuRole$.subscribe((data: any) => {
             const answer = findMenuItem(data, 'Inventory Record', 'inventory-record')
+            this.userRightInside = {
+                read: answer?.read ?? false
+                 // keep default value
+            }
             this.excelFileSetting.code = answer?.excelFunctionCode ?? ''
             this.preLoadExcelSetting()
         })
     }
 
     ngOnDestroy() {
-       if (this.userStoreService.menuRole$) {
-           this.rightSubscription.unsubscribe()
-       }
+        if (this.userStoreService.menuRole$) {
+            this.rightSubscription.unsubscribe()
+        }
     }
 
     userRightInside: any = {
-        read: true
+        read: false
     }
 
     searchForm: any = {

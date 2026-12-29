@@ -45,13 +45,13 @@ export class MenuListComponent implements OnInit {
             const answer = findMenuItem(data, 'Menu', 'menu')
             this.userRightInside = {
                 read: answer?.read ?? false,
-                write: answer.write ?? false,
-                update: answer.update ?? false,
-                delete: answer.delete ?? false,
-                upload: answer.upload ?? false
+                write: answer?.write ?? false,
+                update: answer?.update ?? false,
+                delete: answer?.delete ?? false,
+                upload: answer?.upload ?? false
                      // keep default value
             }
-        })         
+        })             
     }
     
     ngOnDestroy() {
@@ -67,10 +67,10 @@ export class MenuListComponent implements OnInit {
     }
 
     userRightInside: any = {
-        read: true,
-        write: true,
-        update: true,
-        delete: true
+        read: false,
+        write: false,
+        update: false,
+        delete: false
     }
 
     listOfData = []
@@ -102,7 +102,7 @@ export class MenuListComponent implements OnInit {
     async loadMainItemLists() {
         const res = await getApiWithAuth('/sys/menu/main-item')
         this.mainItem = res
-        this.mainItem.push({ id: '', name: 'None under Main Menu', mainId: ''})
+        this.mainItem.push({ _id: '', name: 'None under Main Menu', mainId: ''})
     }
 
     expandSet = new Set<String>()
@@ -116,7 +116,6 @@ export class MenuListComponent implements OnInit {
     dataLists: any[] = []
     async loadSysMenuLists() {
         const res = await postApiWithAuth('/sys/menu/list', this.searchForm)
-        console.log(res)
         this.dataLists = res
     }
 
@@ -124,6 +123,9 @@ export class MenuListComponent implements OnInit {
     editDialogVisible: boolean = false
     showEditDialog(){
         this.editDialogVisible = true
+    }
+
+    closeEditDialog(){
         this.editForm = {
             _id: '',
             mainId: '',
@@ -136,9 +138,7 @@ export class MenuListComponent implements OnInit {
             excelFunctionCode: '',
             excelFunctionName: ''
         }
-    }
-
-    closeEditDialog(){
+        this.okText = 'Create'
         this.editDialogVisible = false
     }
 
@@ -148,28 +148,13 @@ export class MenuListComponent implements OnInit {
 
         if (res.error) {
             this.message.error(res.error)
-        } else if (!res.error) {
-            this.editForm = {
-                _id: '',
-                mainId: '',
-                name: '',
-                icon: '',
-                path: '',
-                sort: 0,
-                type: '',
-                menuIds: [],
-                excelFunctionCode: '',
-                excelFunctionName: ''
-            }
-
+        } else if (res.matchedCount === 1 || !res.error) {
             this.message.success('Save successful!')
             this.closeEditDialog()
             this.loadSysMenuLists()
             this.loadMainItemLists()
-            this.okText = 'Create'
         }
     }
-
 
     async getDataById(id: string) {
         const res = await getApiWithAuth(`/sys/menu/one/${id}`)

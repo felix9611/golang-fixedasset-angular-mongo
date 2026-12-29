@@ -1,12 +1,12 @@
 export interface UserForm {
-    id?: string,
+    _id?: string,
     username: string
     password?: string
     avatarBase64?: string
     deptIds: string[]
     email: string
-    roles: string[],
+    roles: string[]
+    placeIds: string[]
     superAdmin?: boolean
     manager?: boolean
-    placeIds: string[]
 }
