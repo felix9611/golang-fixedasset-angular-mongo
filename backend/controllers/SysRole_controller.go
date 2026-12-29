@@ -74,7 +74,7 @@ func GetRoleById(c *gin.Context) {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get role"})
 			return
 		}
-		c.JSON(http.StatusOK, gin.H{"data": role})
+		c.JSON(http.StatusOK, role)
 	}
 }
 
@@ -103,7 +103,7 @@ func GetAllRoles(c *gin.Context) {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get roles"})
 			return
 		}
-		c.JSON(http.StatusOK, gin.H{"data": roles})
+		c.JSON(http.StatusOK, roles)
 	}
 }
 
@@ -206,7 +206,7 @@ func ListPageRoles(c *gin.Context) {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to list roles"})
 			return
 		}
-		c.JSON(http.StatusOK, gin.H{"data": result})
+		c.JSON(http.StatusOK, result)
 	}
 }
 
@@ -238,7 +238,7 @@ func HandleMeunPermission(c *gin.Context) {
 		}
 		result, err := services.HandleMenuPermission(&menuPermissionDto)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update menu permissions"})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
 		c.JSON(http.StatusOK, gin.H{"message": "Menu permissions updated successfully", "data": result})

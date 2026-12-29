@@ -182,7 +182,7 @@ func SysUserLists(c *gin.Context) {
 			return
 		}
 
-		c.JSON(http.StatusOK, gin.H{"data": result})
+		c.JSON(http.StatusOK, result)
 	} else {
 		c.JSON(403, gin.H{
 			"error": "Access denied",
