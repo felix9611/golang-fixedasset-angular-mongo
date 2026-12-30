@@ -254,6 +254,13 @@ func HandleMeunPermission(c *gin.Context) {
 // @Success      200      {object}  []dto.SysRolesWithMenus
 // @Router       /sys/role/list-permission [post]
 func LoadRoleWithMenu(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
 	var roleIdsDto dto.RoleIdsBody
 	if err := c.ShouldBindJSON(&roleIdsDto); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})

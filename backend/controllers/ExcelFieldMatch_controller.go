@@ -128,6 +128,13 @@ func GetOneExcelFieldMatchById(c *gin.Context) {
 // @Success      200      {object}  models.ExcelFieldMatchs
 // @Router       /sys/excel-field-match/one/{id} [get]
 func GetOneExcelFieldMatchByCode(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
 	code := c.Param("code")
 	result, err := services.GetOneExcelFieldMatchByCode(code)
 	if err != nil {

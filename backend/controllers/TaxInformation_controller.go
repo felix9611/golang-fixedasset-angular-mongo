@@ -94,6 +94,13 @@ func CreateTaxInformation(c *gin.Context) {
 // @Success      200      {object}  models.TaxInformations
 // @Router       /base/tax-information/one/{id} [get]
 func GetOneTaxInformation(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
 	id := c.Param("id")
 	result, err := services.GetOneTaxInformation(id)
 	if err != nil {
@@ -180,6 +187,13 @@ func UpdateTaxInformationById(c *gin.Context) {
 // @Success      200      {object}  []models.TaxInformations
 // @Router       /base/tax-information/filter/list [post]
 func ListTaxInformationsWithoutPagination(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
 	var taxInfoPageDto dto.TaxInformationListDTO
 	if err := c.ShouldBindJSON(&taxInfoPageDto); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -204,6 +218,13 @@ func ListTaxInformationsWithoutPagination(c *gin.Context) {
 // @Success      200      {object}  dto.TaxInformationList
 // @Router       /base/tax-information/list [post]
 func ListTaxInformations(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
 	var taxInfoPageDto dto.TaxInformationListDTO
 	if err := c.ShouldBindJSON(&taxInfoPageDto); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -226,6 +247,13 @@ func ListTaxInformations(c *gin.Context) {
 // @Success      200      {object}  []models.TaxInformations
 // @Router       /base/tax-information/all [get]
 func ListAllTaxInformation(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
 	result, err := services.ListAllTaxInformation()
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
