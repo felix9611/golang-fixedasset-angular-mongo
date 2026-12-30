@@ -479,6 +479,13 @@ func QueryAssetDataByDataType(c *gin.Context) {
 // @Success      200  {object}  []models.AssetListFiles
 // @Router       /base/asset-list/load-file/{id} [get]
 func LoadFilesByAssetId(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
 	id := c.Param("id")
 	assetFiles, err := services.GetListAssetFiles(id)
 	if err != nil {

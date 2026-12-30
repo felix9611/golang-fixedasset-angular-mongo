@@ -20,7 +20,6 @@ import (
 // @Success      200      {object}  dto.GeneralCreateResponseBody
 // @Router      /asset/type/create [post]
 func CreateAssetType(c *gin.Context) {
-
 	value, _ := c.Get(identityKey)
 	user, ok := value.(*auth.AuthUser)
 	if !ok || user == nil {
@@ -90,7 +89,6 @@ func GetAssetTypeById(c *gin.Context) {
 // @Success      200      {object}  dto.GeneralUpdateInactiveResponseBody
 // @Router      /asset/type/void/{id} [delete]
 func InactiveAssetType(c *gin.Context) {
-
 	value, _ := c.Get(identityKey)
 	user, ok := value.(*auth.AuthUser)
 	if !ok || user == nil {
@@ -122,7 +120,6 @@ func InactiveAssetType(c *gin.Context) {
 // @Success      200      {object}  dto.GeneralUpdateResponse
 // @Router      /asset/type/update [post]
 func UpdateAssetType(c *gin.Context) {
-
 	value, _ := c.Get(identityKey)
 	user, ok := value.(*auth.AuthUser)
 	if !ok || user == nil {
@@ -159,6 +156,13 @@ func UpdateAssetType(c *gin.Context) {
 // @Success      200      {object}  []models.AssetTypes
 // @Router       /asset/type/all [get]
 func GetAssetTypes(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
 	assetTypes, err := services.ListAllAssetType()
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get asset types"})
@@ -176,7 +180,6 @@ func GetAssetTypes(c *gin.Context) {
 // @Success      200      {object}  dto.AssetTypeList
 // @Router       /asset/type/list [post]
 func ListPageAssetTypes(c *gin.Context) {
-
 	value, _ := c.Get(identityKey)
 	user, ok := value.(*auth.AuthUser)
 	if !ok || user == nil {
@@ -212,6 +215,13 @@ func ListPageAssetTypes(c *gin.Context) {
 // @Success      200      {object}  []models.AssetTypes
 // @Router       /asset/type/filter/list [post]
 func ListAssetTypes(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
 	var assetTypePageDto dto.AssetTypeListDto
 	if err := c.ShouldBindJSON(&assetTypePageDto); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -235,7 +245,6 @@ func ListAssetTypes(c *gin.Context) {
 // @Success      200      string  "Batch upload Asset Type record"
 // @Router       /asset/type/batch-create [post]
 func BatchUploadAssetTypes(c *gin.Context) {
-
 	value, _ := c.Get(identityKey)
 	user, ok := value.(*auth.AuthUser)
 	if !ok || user == nil {

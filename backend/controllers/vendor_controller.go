@@ -20,6 +20,13 @@ import (
 // @Success      200      {object}  models.Vendors
 // @Router       /base/vendor/one/{id} [get]
 func GetOneVendorByIdGet(c *gin.Context) {
+	value, _ := c.Get(identityKey)
+	user, ok := value.(*auth.AuthUser)
+	if !ok || user == nil {
+		c.JSON(401, gin.H{"error": "Invalid user"})
+		return
+	}
+
 	id := c.Param("id")
 	if id == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid vendor ID"})
